@@ -25,8 +25,8 @@ QUERY = {
     "sopas": "sopas macaroni soup", "batchoy": "batchoy", "misua-manok": "misua soup", "tinola": "tinola",
     "nilagang-baboy": "nilagang baboy", "sopas-upo": "upo soup", "inihaw-na-baboy": "inihaw na liempo",
     "humba": "humba pork", "lechon-kawali": "lechon kawali", "hamon": "hamon Christmas ham Philippines",
-    "bicol-express": "bicol express", "tocino": "tocino", "menudo": "menudo Filipino", "bistek": "bistek tagalog",
-    "kaldereta": "kaldereta", "morcon": "morcon", "kare-kare": "kare-kare", "embutido": "embutido",
+    "bicol-express": "bicol express", "tocino": "tocino", "menudo": "pork menudo", "bistek": "bistek tagalog",
+    "kaldereta": "kaldereta", "morcon": "morcon", "kare-kare": "kare-kare oxtail", "embutido": "embutido",
     "afritada": "afritada", "inihaw-na-manok": "inihaw na manok", "pininyahang-manok": "pininyahang manok",
     "asadong-manok": "chicken asado Filipino", "chicken-adobo": "chicken adobo", "pritong-manok": "Filipino fried chicken",
     "pochero": "pochero", "pastel-de-pollo": "chicken pastel", "guisadong-pusit": "squid Filipino dish",
@@ -39,10 +39,10 @@ QUERY = {
     "sinangag": "sinangag garlic fried rice", "arroz-caldo": "arroz caldo", "bihon-guisado": "pancit bihon",
     "pancit-luglug": "pancit palabok", "sotanghon-guisado": "sotanghon", "ginataang-bilo-bilo": "ginataang bilo-bilo",
     "champorado": "champorado", "ube-halaya": "ube halaya", "biko": "biko rice cake", "polvoron": "polvoron",
-    "yema": "yema candy", "turon": "turon banana", "bibingka": "bibingka", "halo-halo": "halo-halo",
-    "hot-chocolate": "tsokolate tablea", "suman": "suman", "sago-gulaman": "sago at gulaman",
-    "mango-juice": "mango shake", "green-mango-juice": "green mango", "salabat": "salabat ginger tea",
-    "leche-flan": "leche flan", "pork-sisig": "sisig", "chicken-inasal": "chicken inasal", "pork-adobo": "pork adobo",
+    "yema": "yema candy", "turon": "turon banana", "bibingka": "bibingka", "halo-halo": "halo-halo dessert",
+    "hot-chocolate": "tsokolate tablea", "suman": "suman malagkit", "sago-gulaman": "sago at gulaman",
+    "mango-juice": "mango shake", "green-mango-juice": "green mango shake", "salabat": "salabat ginger tea",
+    "leche-flan": "leche flan", "pork-sisig": "sisig", "chicken-inasal": "chicken inasal", "pork-adobo": "adobong baboy",
     "sinigang-na-baboy": "sinigang na baboy", "bulalo": "bulalo", "laing": "laing", "dinuguan": "dinuguan",
     "tortang-talong": "tortang talong", "pancit-canton": "pancit canton", "pork-bbq": "pork barbecue Philippines",
     "beef-tapa": "tapsilog", "ginataang-kalabasa": "ginataang kalabasa", "ginisang-ampalaya": "ampalaya egg",
@@ -52,6 +52,8 @@ QUERY = {
 # Sauces and sides with no clear photo on Commons keep their illustration.
 SKIP = {"garlic-mayo-dip", "sweet-garlic-sauce", "crispy-fried-garlic", "tomato-salted-egg-salad",
         "vinegar-bagoong-sauce", "sweet-sour-sauce"}
+# Photos reviewed by hand and rejected as the wrong subject; the search moves on to the next result.
+REJECT = [  "01Sinabawang puso ng saging, talbos ng sitaw, sigarilyas, okra 07.jpg",  "788Common houseflies on Paksiw na isda 02.jpg",  "873Home cooking of ginisang upo with Campbells Cream of Mushroom Soup 20.jpg",  "Calamares is a popular dish in many cuisines, especially in Mediterranean and Filipino food cultures. It consists of battered and deep-fried squid rings, often served as an appetizer or snack.jpg",  "Chicken inasal (Philippines).jpg",  "Embutidos en una carniceria del Mercado Municipal de Sao Paulo.jpg",  "Fossil Clams and Snails.jpg",  "Galeopsis tetrahit - kare kõrvik Keilas.jpg",  "Green Mango imported from iNaturalist photo 282336546 on 17 March 2024.jpg",  "Lomo en adobo-2009.jpg",  "Pastel de pollo - ingredientes (2).jpg",  "Pinoy Pandesal.jpg",  "Poombe Kajipu (Banana Blossom Stir Fry with Coconut).jpg",  "Pork adobo, menudo, and rice in a takeout container at Taste of the Philippines.jpg",  "RenoLiverSpread.jpg",  "Suman Talwar.jpg",  "Sun halo optical phenomenon edit.jpg",  "Tortang Talong 2019.jpg",  "Tortang Talong 2019.jpg" ]
 STOP = {"filipino", "philippines", "with", "dish", "sauteed", "soup", "food"}
 OK_LICENSE = re.compile(r"^(cc0|public domain|pd|cc[ -]by(-sa)?[ -]?\d)", re.I)
 
@@ -93,6 +95,8 @@ def find(query):
         words = [w for w in re.findall(r"[a-z]+", query.lower()) if len(w) > 3 and w not in STOP]
         if words and not any(w in p["title"].lower() for w in words):
             continue  # title doesn't mention the dish: likely an unrelated photo
+        if p["title"].removeprefix("File:") in REJECT:
+            continue
         return {"thumb": ii.get("thumburl") or ii.get("url"), "page": ii.get("descriptionurl"),
                 "title": p["title"].removeprefix("File:"), "license": lic,
                 "licenseUrl": clean(meta.get("LicenseUrl", {}).get("value")),
