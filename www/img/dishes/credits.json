@@ -39,6 +39,14 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Arroz_Caldo,_Grape_Custard,_Fruits,_Virgin_Light.jpg"
  },
+ "asadong-manok": {
+  "file": "asadong-manok.jpg",
+  "title": "Olympus EP3 - Mang Inasal Roasted Chicken (14456257212).jpg",
+  "author": "michael reyes from Philippines",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Olympus_EP3_-_Mang_Inasal_Roasted_Chicken_(14456257212).jpg"
+ },
  "batchoy": {
   "file": "batchoy.jpg",
   "title": "LaPazBatchoy.jpg",
@@ -191,6 +199,14 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Dinuguan_with_puto.jpg"
  },
+ "embutido": {
+  "file": "embutido.jpg",
+  "title": "Cafe Roces Embutido (Philippines).jpg",
+  "author": "Yvette Tan",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cafe_Roces_Embutido_(Philippines).jpg"
+ },
  "empanada": {
   "file": "empanada.jpg",
   "title": "Empanada de Vigan.jpg",
@@ -214,6 +230,14 @@
   "license": "CC BY 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Escabeche_Filipino_Food_at_Night.jpg"
+ },
+ "estofadong-tulya": {
+  "file": "estofadong-tulya.jpg",
+  "title": "RUDIST CLAMS 3.jpg",
+  "author": "Bim24",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:RUDIST_CLAMS_3.jpg"
  },
  "ginataang-bilo-bilo": {
   "file": "ginataang-bilo-bilo.jpg",
@@ -255,6 +279,22 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Saut%C3%A9ed_chayote_okra_chicken_luncheon_meat_01.jpg"
  },
+ "guisadong-sitaw": {
+  "file": "guisadong-sitaw.jpg",
+  "title": "01Sinabawang puso ng saging, talbos ng sitaw, sigarilyas, okra 09.jpg",
+  "author": "Judgefloro",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:01Sinabawang_puso_ng_saging,_talbos_ng_sitaw,_sigarilyas,_okra_09.jpg"
+ },
+ "halo-halo": {
+  "file": "halo-halo.jpg",
+  "title": "A glass of Halo-Halo (shaved or crushed ice dessert in the Philippines).jpg",
+  "author": "Asecretfanfare",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:A_glass_of_Halo-Halo_(shaved_or_crushed_ice_dessert_in_the_Philippines).jpg"
+ },
  "hot-chocolate": {
   "file": "hot-chocolate.jpg",
   "title": "Tsokolate de Ylocos Cacao Tablea1.jpg",
@@ -286,6 +326,14 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Paul_Kaldereta.jpg"
+ },
+ "kare-kare": {
+  "file": "kare-kare.jpg",
+  "title": "Oxtail kare-kare 1.JPG",
+  "author": "BrokenSphere",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Oxtail_kare-kare_1.JPG"
  },
  "kinilaw": {
   "file": "kinilaw.jpg",
@@ -319,6 +367,14 @@
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "page": "https://commons.wikimedia.org/wiki/File:Lechon_Kawali_-_BRUHA_2024-05-23.jpg"
  },
+ "liver-paste": {
+  "file": "liver-paste.jpg",
+  "title": "Liver metastasis.jpg",
+  "author": "Sameem Arif",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Liver_metastasis.jpg"
+ },
  "lumpiang-sariwa": {
   "file": "lumpiang-sariwa.jpg",
   "title": "Lumpiang Sariwa 50.jpg",
@@ -351,6 +407,14 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Mango_Shake_2.jpg"
  },
+ "menudo": {
+  "file": "menudo.jpg",
+  "title": "Pork Menudo (Filipino Pork Stew).jpg",
+  "author": "ShmilyDigital",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pork_Menudo_(Filipino_Pork_Stew).jpg"
+ },
  "morcon": {
   "file": "morcon.jpg",
   "title": "Morcon (Philippines), SM City Baliwag.jpg",
@@ -366,6 +430,14 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Nilagang_baboy_2.jpg"
+ },
+ "paksiw-na-isda": {
+  "file": "paksiw-na-isda.jpg",
+  "title": "788Common houseflies on Paksiw na isda 01.jpg",
+  "author": "Judgefloro",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:788Common_houseflies_on_Paksiw_na_isda_01.jpg"
  },
  "pancit-canton": {
   "file": "pancit-canton.jpg",
@@ -390,6 +462,22 @@
   "license": "CC BY 2.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Cafe_Roces_Molo.jpg"
+ },
+ "pandesal": {
+  "file": "pandesal.jpg",
+  "title": "Bag of pandesal.JPG",
+  "author": "BrokenSphere",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bag_of_pandesal.JPG"
+ },
+ "pastel-de-pollo": {
+  "file": "pastel-de-pollo.jpg",
+  "title": "6472Chicken pastel adobo School children Baliuag 06.jpg",
+  "author": "Judgefloro",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:6472Chicken_pastel_adobo_School_children_Baliuag_06.jpg"
  },
  "pinakbet": {
   "file": "pinakbet.jpg",
@@ -423,6 +511,14 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:POLVORON_FROM_PANGASINAN.jpg"
  },
+ "pork-adobo": {
+  "file": "pork-adobo.jpg",
+  "title": "Adobong Baboy at La Herencia Comida.jpg",
+  "author": "Ymirazudis",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Adobong_Baboy_at_La_Herencia_Comida.jpg"
+ },
  "pork-bbq": {
   "file": "pork-bbq.jpg",
   "title": "Filipino Pork Barbecue 35.jpg",
@@ -454,6 +550,14 @@
   "license": "CC0",
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "page": "https://commons.wikimedia.org/wiki/File:Puto_(Filipino_rice_cake)_with_cheese.jpg"
+ },
+ "rellenong-talong": {
+  "file": "rellenong-talong.jpg",
+  "title": "580Pastilas Tortang talong 02.jpg",
+  "author": "Judgefloro",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:580Pastilas_Tortang_talong_02.jpg"
  },
  "sago-gulaman": {
   "file": "sago-gulaman.jpg",
@@ -527,6 +631,14 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Soup_Macaroni_in_Hong_Kong.jpg"
  },
+ "sopas-upo": {
+  "file": "sopas-upo.jpg",
+  "title": "873Home cooking of ginisang upo with Campbells Cream of Mushroom Soup 04.jpg",
+  "author": "Judgefloro",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:873Home_cooking_of_ginisang_upo_with_Campbells_Cream_of_Mushroom_Soup_04.jpg"
+ },
  "sotanghon-guisado": {
   "file": "sotanghon-guisado.jpg",
   "title": "Pancit sotanghon (Philippines) 06.jpg",
@@ -550,6 +662,14 @@
   "license": "CC0",
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "page": "https://commons.wikimedia.org/wiki/File:Steamed_rice_in_bowl_01.jpg"
+ },
+ "suman": {
+  "file": "suman.jpg",
+  "title": "SUMAN MALAGKIT NAKABALOT SA SAGING NG SAGING PANGASINAN.jpg",
+  "author": "Elmer Centeno Guevarra",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SUMAN_MALAGKIT_NAKABALOT_SA_SAGING_NG_SAGING_PANGASINAN.jpg"
  },
  "sweet-spicy-sauce": {
   "file": "sweet-spicy-sauce.jpg",
@@ -582,6 +702,14 @@
   "license": "CC BY 2.5",
   "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
   "page": "https://commons.wikimedia.org/wiki/File:Tocino.jpg"
+ },
+ "tortang-talong": {
+  "file": "tortang-talong.jpg",
+  "title": "Tortang Talong Bulakan.jpg",
+  "author": "FBenjr123",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tortang_Talong_Bulakan.jpg"
  },
  "turon": {
   "file": "turon.jpg",
