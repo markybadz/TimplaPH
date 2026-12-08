@@ -51,7 +51,9 @@ QUERY = {
 }
 # Sauces and sides with no clear photo on Commons keep their illustration.
 SKIP = {"garlic-mayo-dip", "sweet-garlic-sauce", "crispy-fried-garlic", "tomato-salted-egg-salad",
-        "vinegar-bagoong-sauce", "sweet-sour-sauce"}
+        "vinegar-bagoong-sauce", "sweet-sour-sauce",
+        # Commons had no correct photo for these when reviewed (Dec 2026):
+        "asadong-manok", "estofadong-tulya", "guisadong-sitaw", "liver-paste", "paksiw-na-isda", "pastel-de-pollo", "rellenong-talong", "sopas-upo", "green-mango-juice", "guisadong-pusit", "kilawing-puso-ng-saging"}
 # Photos reviewed by hand and rejected as the wrong subject; the search moves on to the next result.
 REJECT = [  "01Sinabawang puso ng saging, talbos ng sitaw, sigarilyas, okra 07.jpg",  "788Common houseflies on Paksiw na isda 02.jpg",  "873Home cooking of ginisang upo with Campbells Cream of Mushroom Soup 20.jpg",  "Calamares is a popular dish in many cuisines, especially in Mediterranean and Filipino food cultures. It consists of battered and deep-fried squid rings, often served as an appetizer or snack.jpg",  "Chicken inasal (Philippines).jpg",  "Embutidos en una carniceria del Mercado Municipal de Sao Paulo.jpg",  "Fossil Clams and Snails.jpg",  "Galeopsis tetrahit - kare kõrvik Keilas.jpg",  "Green Mango imported from iNaturalist photo 282336546 on 17 March 2024.jpg",  "Lomo en adobo-2009.jpg",  "Pastel de pollo - ingredientes (2).jpg",  "Pinoy Pandesal.jpg",  "Poombe Kajipu (Banana Blossom Stir Fry with Coconut).jpg",  "Pork adobo, menudo, and rice in a takeout container at Taste of the Philippines.jpg",  "RenoLiverSpread.jpg",  "Suman Talwar.jpg",  "Sun halo optical phenomenon edit.jpg",  "Tortang Talong 2019.jpg",  "Tortang Talong 2019.jpg" ]
 STOP = {"filipino", "philippines", "with", "dish", "sauteed", "soup", "food"}
