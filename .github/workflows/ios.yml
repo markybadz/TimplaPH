@@ -1,0 +1,33 @@
+name: Build iOS (simulator check)
+
+# macOS runners use more GitHub Actions minutes, so this runs only when started by hand.
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build recipe data
+        run: python3 -I scripts/build_data.py
+      - name: Add iOS platform
+        run: npx cap add ios
+      - name: Generate app icon and splash
+        run: npx capacitor-assets generate --ios --iconBackgroundColor '#1d5c38' --splashBackgroundColor '#1d5c38' || echo "icon generation skipped"
+      - name: Sync web app into iOS project
+        run: npx cap sync ios
+      - name: Build for iOS simulator (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          cd build/Build/Products/Debug-iphonesimulator && zip -r ../../../../TimplaPH-ios-simulator.zip App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TimplaPH-ios-simulator
+          path: TimplaPH-ios-simulator.zip

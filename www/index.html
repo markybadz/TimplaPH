@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d5c38">
+<title>TimplaPH</title>
+<meta name="claude:search" content="TimplaPH is a Filipino home-cooking guide app with over 100 recipes such as adobo, sinigang, kare-kare and halo-halo. People search and filter dishes by category or meal, scale servings, tick off ingredients and run built-in step timers. It looks like a bright fiesta recipe box with illustrated dishes on banana-leaf green, and includes favorites, a grocery list and a tip jar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-512.png">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home" aria-label="TimplaPH home">
+    <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f4b41a"/><path d="M7 21h26a13 11 0 0 1-26 0z" fill="#fff"/><path d="M9 21h22" stroke="#1d5c38" stroke-width="2.5" stroke-linecap="round"/><path d="M15 15c0-3 3-3 3-6M21 15c0-3 3-3 3-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <span>Timpla<b>PH</b></span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#home" data-nav="home">Recipes</a>
+    <a href="#favorites" data-nav="favorites">Saved</a>
+    <a href="#grocery" data-nav="grocery">Grocery</a>
+    <a href="#support" data-nav="support" class="tipnav">Tip the dev</a>
+  </nav>
+</header>
+
+<main id="view" tabindex="-1"><p class="loading">Naghahanda ng kusina… loading recipes</p></main>
+
+<div id="timers" class="timers" aria-live="polite"></div>
+
+<nav class="tabbar" aria-label="Main">
+  <a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Recipes</a>
+  <a href="#favorites" data-nav="favorites"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>Saved</a>
+  <a href="#grocery" data-nav="grocery"><svg viewBox="0 0 24 24"><path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>Grocery</a>
+  <a href="#support" data-nav="support"><svg viewBox="0 0 24 24"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/></svg>Tip</a>
+  <a href="#about" data-nav="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>About</a>
+</nav>
+
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

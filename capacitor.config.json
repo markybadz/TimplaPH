@@ -1,0 +1,8 @@
+{
+  "appId": "ph.timpla.app",
+  "appName": "TimplaPH",
+  "webDir": "www",
+  "backgroundColor": "#1d5c38",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}

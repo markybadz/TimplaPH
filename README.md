@@ -1,0 +1,63 @@
+# TimplaPH
+
+**Timpla** = the mix, the seasoning. TimplaPH is a Filipino home-cooking guide app: 109 recipes written in a friendly food-blogger voice, with search, category and meal filters, servings you can scale, ingredient checklists, built-in step timers, a hands-free cook mode, saved recipes, a grocery list, your own dish photos and a tip jar.
+
+One codebase runs as a web app and is wrapped with [Capacitor](https://capacitorjs.com) into an **Android APK** and an **iOS app**.
+
+## What's inside
+
+| Path | What it is |
+| --- | --- |
+| `data/*.json` | Recipe sources, one file per chapter. Edit these to add or change recipes. |
+| `scripts/build_data.py` | Merges `data/` into `www/recipes.json`, checks links between recipes, assigns each dish its illustration. |
+| `www/` | The app itself (HTML, CSS, JS, recipe data, images). |
+| `www/img/donate-qr.png` | InstaPay QR shown on the Tip screen. Replace it to change where tips go. |
+| `resources/` | App icon and splash used for the Android and iOS builds. |
+| `.github/workflows/` | Automatic Android APK build on every push to `main`; manual iOS simulator build. |
+
+## Recipe format
+
+```json
+{"id":"chicken-adobo","name":"Chicken Adobo","local":"Adobong Manok","cat":"poultry",
+ "meals":["lunch","dinner"],"serves":4,"servesText":"4","prep":5,"cook":60,"wait":"overnight marinating",
+ "intro":"...","ing":["1.25 kg bone-in chicken","## Marinade","1 cup cane vinegar"],
+ "steps":["... simmer for 45 minutes ..."],"tip":"...","pairs":["steamed-rice"],"src":[]}
+```
+
+* Ingredient lines start with a quantity so the servings scaler can multiply it. Lines starting with `## ` are group headings.
+* Any "N minutes" or "N hours" in a step becomes a timer button automatically.
+* `src` lists web sources; an empty list means the recipe is adapted from the cookbook.
+
+After editing data, run `npm run data`.
+
+## Run it
+
+```bash
+npm install
+npm run data
+npx http-server www -p 8080      # open http://localhost:8080
+```
+
+## Android APK
+
+Every push to `main` builds a debug APK on GitHub Actions. Open **Actions → Build Android APK → latest run → Artifacts → TimplaPH-android-apk**, unzip, and install `TimplaPH-debug.apk` on a phone (allow "Install unknown apps").
+
+To build locally: install Android Studio, then `npx cap add android && npm run android` and press Run.
+
+For the Google Play Store you need a signed release bundle (`./gradlew bundleRelease` with your keystore) and a Play Console account.
+
+## iOS
+
+Apple only builds iOS apps on a Mac with Xcode:
+
+```bash
+npm install && npx cap add ios && npm run ios   # opens Xcode
+```
+
+Pick your team under Signing & Capabilities and press Run. Publishing to the App Store needs an Apple Developer account. The **Build iOS (simulator check)** workflow can be started by hand from the Actions tab to confirm the project compiles.
+
+## Credits
+
+* 91 recipes adapt the ingredient lists of *The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends* by Miki Garcia (Tuttle Publishing). Intros, methods and tips are rewritten in our own words; buy the book for the original.
+* 18 "Web pick" recipes were researched from Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy, Wikipedia and others; each recipe lists its sources.
+* Dish illustrations are original SVG artwork generated in `www/art.js`.

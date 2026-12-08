@@ -1,0 +1,38 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm install
+      - name: Build recipe data
+        run: python3 -I scripts/build_data.py
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Generate app icon and splash
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#1d5c38' --splashBackgroundColor '#1d5c38' || echo "icon generation skipped"
+      - name: Sync web app into Android project
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk TimplaPH-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TimplaPH-android-apk
+          path: TimplaPH-debug.apk
