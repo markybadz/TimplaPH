@@ -1,0 +1,118 @@
+"""Download freely licensed dish photos from Wikimedia Commons into www/img/dishes/.
+
+Runs on GitHub Actions (open internet). For each recipe it searches Commons, keeps only
+CC0 / public domain / CC BY / CC BY-SA images, saves an 800px JPEG and records credits in
+www/img/dishes/credits.json. Existing photos are kept unless --refresh is passed.
+Edit QUERY to steer a search, or add an id to SKIP to keep its illustration.
+"""
+import json, os, re, sys, time, urllib.parse, urllib.request, html
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "www", "img", "dishes")
+API = "https://commons.wikimedia.org/w/api.php"
+UA = {"User-Agent": "TimplaPH-photo-fetch/1.0 (open-source recipe app build script)"}
+
+QUERY = {
+    "garlic-mayo-dip": "garlic mayonnaise dip", "vinegar-garlic-sauce": "spiced vinegar sawsawan",
+    "sweet-spicy-sauce": "banana ketchup", "achara": "atchara papaya", "vinegar-bagoong-sauce": "bagoong alamang",
+    "sweet-sour-sauce": "sweet and sour sauce", "spicy-vinegar-dip": "sinamak vinegar",
+    "tomato-salted-egg-salad": "salted egg tomato salad", "salted-eggs": "itlog na maalat salted egg",
+    "crispy-fried-garlic": "fried garlic", "liver-paste": "liver spread", "steamed-rice": "steamed white rice bowl",
+    "camaron-rebosado": "camaron rebosado", "calamares": "calamares fried squid", "chicken-tamales": "tamales Philippines",
+    "empanada": "empanada Philippines", "pandesal": "pandesal", "lumpiang-shanghai": "lumpiang shanghai",
+    "lumpiang-sariwa": "lumpiang sariwa", "crispy-fishballs": "fishball Philippines", "ukoy": "okoy fritter",
+    "pesang-isda": "pesang isda", "pancit-molo": "pancit molo", "sinigang-hipon": "sinigang na hipon",
+    "sopas": "sopas macaroni soup", "batchoy": "batchoy", "misua-manok": "misua soup", "tinola": "tinola",
+    "nilagang-baboy": "nilagang baboy", "sopas-upo": "upo soup", "inihaw-na-baboy": "inihaw na liempo",
+    "humba": "humba pork", "lechon-kawali": "lechon kawali", "hamon": "hamon Christmas ham Philippines",
+    "bicol-express": "bicol express", "tocino": "tocino", "menudo": "menudo Filipino", "bistek": "bistek tagalog",
+    "kaldereta": "kaldereta", "morcon": "morcon", "kare-kare": "kare-kare", "embutido": "embutido",
+    "afritada": "afritada", "inihaw-na-manok": "inihaw na manok", "pininyahang-manok": "pininyahang manok",
+    "asadong-manok": "chicken asado Filipino", "chicken-adobo": "chicken adobo", "pritong-manok": "Filipino fried chicken",
+    "pochero": "pochero", "pastel-de-pollo": "chicken pastel", "guisadong-pusit": "squid Filipino dish",
+    "estofadong-tulya": "clams Filipino", "sarsiadong-tilapia": "fried tilapia", "guisadong-sitaw": "sitaw shrimp",
+    "daing-na-bangus": "daing na bangus", "escabeche": "escabeche fish Philippines", "paksiw-na-isda": "paksiw na isda",
+    "rellenong-alimasag": "rellenong alimasag", "kinilaw": "kinilaw", "pinakbet": "pinakbet",
+    "ginisang-munggo": "ginisang munggo", "ginisang-sayote": "chayote sauteed", "kilawing-puso-ng-saging": "banana blossom dish",
+    "rellenong-talong": "rellenong talong", "ginisang-mais": "corn shrimp sauteed", "ensaladang-kangkong": "kangkong",
+    "arroz-a-la-cubana": "arroz a la cubana", "bringhe": "bringhe", "seafood-paella": "paella seafood",
+    "sinangag": "sinangag garlic fried rice", "arroz-caldo": "arroz caldo", "bihon-guisado": "pancit bihon",
+    "pancit-luglug": "pancit palabok", "sotanghon-guisado": "sotanghon", "ginataang-bilo-bilo": "ginataang bilo-bilo",
+    "champorado": "champorado", "ube-halaya": "ube halaya", "biko": "biko rice cake", "polvoron": "polvoron",
+    "yema": "yema candy", "turon": "turon banana", "bibingka": "bibingka", "halo-halo": "halo-halo",
+    "hot-chocolate": "tsokolate tablea", "suman": "suman", "sago-gulaman": "sago at gulaman",
+    "mango-juice": "mango shake", "green-mango-juice": "green mango", "salabat": "salabat ginger tea",
+    "leche-flan": "leche flan", "pork-sisig": "sisig", "chicken-inasal": "chicken inasal", "pork-adobo": "pork adobo",
+    "sinigang-na-baboy": "sinigang na baboy", "bulalo": "bulalo", "laing": "laing", "dinuguan": "dinuguan",
+    "tortang-talong": "tortang talong", "pancit-canton": "pancit canton", "pork-bbq": "pork barbecue Philippines",
+    "beef-tapa": "tapsilog", "ginataang-kalabasa": "ginataang kalabasa", "ginisang-ampalaya": "ampalaya egg",
+    "adobong-kangkong": "adobong kangkong", "puto": "puto rice cake", "maja-blanca": "maja blanca",
+    "buko-pandan": "buko pandan", "taho": "taho",
+}
+SKIP = set()
+OK_LICENSE = re.compile(r"^(cc0|public domain|pd|cc[ -]by(-sa)?[ -]?\d)", re.I)
+
+
+def get(params):
+    url = API + "?" + urllib.parse.urlencode({**params, "format": "json"})
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def clean(s):
+    return html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
+
+
+def find(query):
+    data = get({"action": "query", "generator": "search", "gsrnamespace": 6, "gsrlimit": 15,
+                "gsrsearch": f"{query} filetype:bitmap", "prop": "imageinfo",
+                "iiprop": "url|extmetadata|mime|size", "iiurlwidth": 800})
+    pages = sorted(data.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+    for p in pages:
+        ii = (p.get("imageinfo") or [{}])[0]
+        meta = ii.get("extmetadata", {})
+        lic = clean(meta.get("LicenseShortName", {}).get("value"))
+        if ii.get("mime") not in ("image/jpeg", "image/png") or not OK_LICENSE.match(lic):
+            continue
+        if ii.get("width", 0) < 500:
+            continue
+        return {"thumb": ii.get("thumburl") or ii.get("url"), "page": ii.get("descriptionurl"),
+                "title": p["title"].removeprefix("File:"), "license": lic,
+                "licenseUrl": clean(meta.get("LicenseUrl", {}).get("value")),
+                "author": clean(meta.get("Artist", {}).get("value"))[:120] or "Unknown author"}
+    return None
+
+
+def main():
+    refresh = "--refresh" in sys.argv
+    os.makedirs(OUT, exist_ok=True)
+    cpath = os.path.join(OUT, "credits.json")
+    credits = json.load(open(cpath)) if os.path.exists(cpath) and not refresh else {}
+    recipes = json.load(open(os.path.join(ROOT, "www", "recipes.json"), encoding="utf-8"))
+    got = 0
+    for r in recipes:
+        rid = r["id"]
+        if rid in SKIP or (rid in credits and os.path.exists(os.path.join(OUT, credits[rid]["file"]))):
+            continue
+        try:
+            hit = find(QUERY.get(rid, r.get("local") or r["name"]))
+            if not hit:
+                print(f"- {rid}: no free image found"); continue
+            fname = f"{rid}.jpg"
+            req = urllib.request.Request(hit["thumb"], headers=UA)
+            with urllib.request.urlopen(req, timeout=60) as resp, open(os.path.join(OUT, fname), "wb") as fh:
+                fh.write(resp.read())
+            credits[rid] = {"file": fname, **{k: hit[k] for k in ("title", "author", "license", "licenseUrl", "page")}}
+            got += 1
+            print(f"+ {rid}: {hit['title']} ({hit['license']})")
+        except Exception as e:  # keep going; the app falls back to the illustration
+            print(f"! {rid}: {e}")
+        time.sleep(0.5)
+    with open(cpath, "w", encoding="utf-8") as fh:
+        json.dump(dict(sorted(credits.items())), fh, ensure_ascii=False, indent=1)
+    print(f"{got} new photos, {len(credits)} total")
+
+
+if __name__ == "__main__":
+    main()

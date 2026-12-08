@@ -20,7 +20,9 @@ const total = r => (r.prep || 0) + (r.cook || 0);
 const mins = m => m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`;
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const photo = id => store.get('photo-' + id, null);
-const imgOf = (r, cls) => { const p = photo(r.id); return p ? `<img class="photo" src="${esc(p)}" alt="Photo of ${esc(r.name)}">` : dishArt(r, cls || 'art'); };
+let PH = {};
+const imgOf = (r, cls) => { const p = photo(r.id) || (PH[r.id] && 'img/dishes/' + PH[r.id].file); return p ? `<img class="photo" src="${esc(p)}" alt="Photo of ${esc(r.name)}" loading="lazy" onerror="this.outerHTML=dishArt(byIdG['${r.id}'],'${cls || 'art'}')">` : dishArt(r, cls || 'art'); };
+const photoCredit = r => { const c = PH[r.id]; if (!c || photo(r.id)) return ''; return `<p class="credit">Photo: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)}, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}, via Wikimedia Commons. Photos show the dish in general and may differ from this recipe.</p>`; };
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
 function heart(on) { return `<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>`; }
 
@@ -129,6 +131,7 @@ function recipe(id) {
       ${r.tip ? `<div class="tip"><b>Kitchen tip</b><br>${esc(r.tip)}</div>` : ''}
       ${r.pairs.length ? `<h3 style="margin-top:18px">Goes well with</h3><div class="pairs">${r.pairs.map(p => `<a class="chip" href="#r-${p}">${esc(byId[p].name)}</a>`).join('')}</div>` : ''}
       <p class="credit">${r.src.length ? 'Recipe researched from: ' + r.src.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(', ') + '. Method rewritten in our own words.' : 'Ingredients adapted from <i>The Filipino Cookbook</i> by Miki Garcia (Tuttle Publishing). Method, intro and tips written in our own words.'}</p>
+      ${photoCredit(r)}
       <a class="tipcta" href="#support">${cupSvg()}<span><b>Masarap ba?</b>If this hit the spot, buy the dev a coffee.</span></a>
     </section></div>`;
   window.scrollTo(0, 0);
@@ -163,7 +166,8 @@ function about() {
   <h2 style="margin-top:18px">Sources and credits</h2>
   <ul class="ol"><li>${R.filter(r => !r.src.length).length} recipes are adapted from the ingredient lists in <i>The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends</i> by Miki Garcia (Tuttle Publishing). Buy the book for the full original text and photography.</li>
   <li>${R.filter(r => r.src.length).length} extra dishes (marked “Web pick”) were researched from Filipino food sites and references such as Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy and Wikipedia; each recipe links its sources.</li>
-  <li>All intros, methods and tips are written in our own words. Dish illustrations are original artwork; add your own photos on any recipe.</li></ul>
+  <li>All intros, methods and tips are written in our own words.</li>
+  <li>${Object.keys(PH).length} dish photos are freely licensed images from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Dishes without a photo show original illustrations, and you can add your own photo to any recipe.</li></ul>
   <h2 style="margin-top:18px">Your data</h2><p>Saved recipes, grocery list and photos stay on this device only.</p>
   <div class="row"><a class="btn" href="#support">Tip the dev</a><a class="btn alt" href="#home">Back to recipes</a></div></div>`;
 }
@@ -255,8 +259,11 @@ function route() {
 }
 window.addEventListener('hashchange', () => { route(); if (!location.hash.startsWith('#r-')) window.scrollTo(0, 0); });
 
-fetch('recipes.json').then(res => res.json()).catch(() => window.RECIPES || []).then(data => {
-  R = data; R.forEach(r => byId[r.id] = r);
+Promise.all([
+  fetch('recipes.json').then(res => res.json()).catch(() => window.RECIPES || []),
+  fetch('img/dishes/credits.json').then(res => res.ok ? res.json() : {}).catch(() => ({}))
+]).then(([data, ph]) => {
+  R = data; PH = ph || {}; R.forEach(r => byId[r.id] = r); window.byIdG = byId;
   if (!R.length) { view.innerHTML = '<p class="loading">Could not load recipes.</p>'; return; }
   route();
 });
