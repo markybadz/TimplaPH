@@ -5,12 +5,12 @@ CC0 / public domain / CC BY / CC BY-SA images, saves an 800px JPEG and records c
 www/img/dishes/credits.json. Existing photos are kept unless --refresh is passed.
 Edit QUERY to steer a search, or add an id to SKIP to keep its illustration.
 """
-import json, os, re, sys, time, urllib.parse, urllib.request, html
+import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, html
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "www", "img", "dishes")
 API = "https://commons.wikimedia.org/w/api.php"
-UA = {"User-Agent": "TimplaPH-photo-fetch/1.0 (open-source recipe app build script)"}
+UA = {"User-Agent": "TimplaPH-photo-fetch/1.1 (recipe app build script; https://github.com) python-urllib"}
 
 QUERY = {
     "garlic-mayo-dip": "garlic mayonnaise dip", "vinegar-garlic-sauce": "spiced vinegar sawsawan",
@@ -49,15 +49,28 @@ QUERY = {
     "adobong-kangkong": "adobong kangkong", "puto": "puto rice cake", "maja-blanca": "maja blanca",
     "buko-pandan": "buko pandan", "taho": "taho",
 }
-SKIP = set()
+# Sauces and sides with no clear photo on Commons keep their illustration.
+SKIP = {"garlic-mayo-dip", "sweet-garlic-sauce", "crispy-fried-garlic", "tomato-salted-egg-salad",
+        "vinegar-bagoong-sauce", "sweet-sour-sauce"}
+STOP = {"filipino", "philippines", "with", "dish", "sauteed", "soup", "food"}
 OK_LICENSE = re.compile(r"^(cc0|public domain|pd|cc[ -]by(-sa)?[ -]?\d)", re.I)
 
 
+def fetch(url, timeout=60):
+    """GET with polite retries: Wikimedia answers 429 when a client goes too fast."""
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or attempt == 5:
+                raise
+            wait = int(e.headers.get("Retry-After") or 0) or 10 * (attempt + 1)
+            print(f"  rate limited, waiting {wait}s"); time.sleep(wait)
+
+
 def get(params):
-    url = API + "?" + urllib.parse.urlencode({**params, "format": "json"})
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return json.loads(fetch(API + "?" + urllib.parse.urlencode({**params, "format": "json"}), 30))
 
 
 def clean(s):
@@ -67,7 +80,7 @@ def clean(s):
 def find(query):
     data = get({"action": "query", "generator": "search", "gsrnamespace": 6, "gsrlimit": 15,
                 "gsrsearch": f"{query} filetype:bitmap", "prop": "imageinfo",
-                "iiprop": "url|extmetadata|mime|size", "iiurlwidth": 800})
+                "iiprop": "url|extmetadata|mime|size", "iiurlwidth": 960})
     pages = sorted(data.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
     for p in pages:
         ii = (p.get("imageinfo") or [{}])[0]
@@ -77,6 +90,9 @@ def find(query):
             continue
         if ii.get("width", 0) < 500:
             continue
+        words = [w for w in re.findall(r"[a-z]+", query.lower()) if len(w) > 3 and w not in STOP]
+        if words and not any(w in p["title"].lower() for w in words):
+            continue  # title doesn't mention the dish: likely an unrelated photo
         return {"thumb": ii.get("thumburl") or ii.get("url"), "page": ii.get("descriptionurl"),
                 "title": p["title"].removeprefix("File:"), "license": lic,
                 "licenseUrl": clean(meta.get("LicenseUrl", {}).get("value")),
@@ -100,15 +116,15 @@ def main():
             if not hit:
                 print(f"- {rid}: no free image found"); continue
             fname = f"{rid}.jpg"
-            req = urllib.request.Request(hit["thumb"], headers=UA)
-            with urllib.request.urlopen(req, timeout=60) as resp, open(os.path.join(OUT, fname), "wb") as fh:
-                fh.write(resp.read())
+            img = fetch(hit["thumb"])
+            with open(os.path.join(OUT, fname), "wb") as fh:
+                fh.write(img)
             credits[rid] = {"file": fname, **{k: hit[k] for k in ("title", "author", "license", "licenseUrl", "page")}}
             got += 1
             print(f"+ {rid}: {hit['title']} ({hit['license']})")
         except Exception as e:  # keep going; the app falls back to the illustration
             print(f"! {rid}: {e}")
-        time.sleep(0.5)
+        time.sleep(2)
     with open(cpath, "w", encoding="utf-8") as fh:
         json.dump(dict(sorted(credits.items())), fh, ensure_ascii=False, indent=1)
     print(f"{got} new photos, {len(credits)} total")
