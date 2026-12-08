@@ -106,6 +106,59 @@ def find(query):
     return None
 
 
+OV_API = "https://api.openverse.org/v1/images/"
+# Second source (Openverse indexes Flickr and other CC collections) for dishes Commons couldn't cover.
+OV_QUERY = {
+    "garlic-mayo-dip": "garlic aioli dip", "vinegar-bagoong-sauce": "bagoong", "sweet-garlic-sauce": "lumpia sauce",
+    "sweet-sour-sauce": "sweet and sour sauce", "tomato-salted-egg-salad": "salted egg tomato",
+    "crispy-fried-garlic": "fried garlic", "liver-paste": "liver pate", "pesang-isda": "fish ginger soup",
+    "misua-manok": "misua", "sopas-upo": "upo gourd", "hamon": "glazed ham pineapple",
+    "inihaw-na-manok": "chicken barbecue skewers Philippines", "asadong-manok": "chicken asado",
+    "pastel-de-pollo": "chicken pot pie", "guisadong-pusit": "adobong pusit", "estofadong-tulya": "clams sauteed garlic",
+    "guisadong-sitaw": "long beans shrimp", "paksiw-na-isda": "paksiw", "rellenong-alimasag": "stuffed crab",
+    "kilawing-puso-ng-saging": "banana heart", "rellenong-talong": "stuffed eggplant", "ginisang-mais": "corn shrimp",
+    "green-mango-juice": "green mango juice",
+}
+OV_LICENSES = {"cc0", "pdm", "by", "by-sa"}
+
+
+def find_openverse(query):
+    url = OV_API + "?" + urllib.parse.urlencode({"q": query, "license": ",".join(sorted(OV_LICENSES)),
+                                                 "page_size": 20, "mature": "false"})
+    data = json.loads(fetch(url, 30))
+    words = [w for w in re.findall(r"[a-z]+", query.lower()) if len(w) > 3 and w not in STOP]
+    for it in data.get("results", []):
+        title = it.get("title") or ""
+        if (it.get("width") or 0) < 500 or title in REJECT or it.get("license") not in OV_LICENSES:
+            continue
+        hay = (title + " " + " ".join(t.get("name", "") for t in it.get("tags") or [])).lower()
+        if words and not any(w in hay for w in words):
+            continue
+        lic = it["license"].upper().replace("PDM", "Public domain").replace("BY-SA", "CC BY-SA").replace("BY", "CC BY") if it["license"] != "cc0" else "CC0"
+        if it["license"] == "by-sa": lic = "CC BY-SA"
+        return {"thumb": it["url"], "page": it.get("foreign_landing_url") or it.get("detail_url"),
+                "title": title[:120] or "Untitled", "license": f"{lic} {it.get('license_version') or ''}".strip(),
+                "licenseUrl": it.get("license_url") or "", "author": (it.get("creator") or "Unknown author")[:120],
+                "via": (it.get("source") or it.get("provider") or "Openverse").title()}
+    return None
+
+
+def save(rid, hit, credits):
+    fname = f"{rid}.jpg"
+    raw = fetch(hit["thumb"])
+    try:  # shrink big originals to 960px when Pillow is available
+        from PIL import Image
+        import io
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+        im.thumbnail((960, 960))
+        im.save(os.path.join(OUT, fname), "JPEG", quality=80)
+    except ImportError:
+        open(os.path.join(OUT, fname), "wb").write(raw)
+    credits[rid] = {"file": fname, "via": hit.get("via", "Wikimedia Commons"),
+                    **{k: hit[k] for k in ("title", "author", "license", "licenseUrl", "page")}}
+    print(f"+ {rid}: {hit['title']} ({hit['license']}, {credits[rid]['via']})")
+
+
 def main():
     refresh = "--refresh" in sys.argv
     os.makedirs(OUT, exist_ok=True)
@@ -115,19 +168,16 @@ def main():
     got = 0
     for r in recipes:
         rid = r["id"]
-        if rid in SKIP or (rid in credits and os.path.exists(os.path.join(OUT, credits[rid]["file"]))):
+        if rid in credits and os.path.exists(os.path.join(OUT, credits[rid]["file"])):
             continue
         try:
-            hit = find(QUERY.get(rid, r.get("local") or r["name"]))
+            hit = None if rid in SKIP else find(QUERY.get(rid, r.get("local") or r["name"]))
+            if not hit:
+                hit = find_openverse(OV_QUERY.get(rid, QUERY.get(rid, r["name"])))
             if not hit:
                 print(f"- {rid}: no free image found"); continue
-            fname = f"{rid}.jpg"
-            img = fetch(hit["thumb"])
-            with open(os.path.join(OUT, fname), "wb") as fh:
-                fh.write(img)
-            credits[rid] = {"file": fname, **{k: hit[k] for k in ("title", "author", "license", "licenseUrl", "page")}}
+            save(rid, hit, credits)
             got += 1
-            print(f"+ {rid}: {hit['title']} ({hit['license']})")
         except Exception as e:  # keep going; the app falls back to the illustration
             print(f"! {rid}: {e}")
         time.sleep(2)
