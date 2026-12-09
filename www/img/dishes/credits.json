@@ -39,6 +39,15 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Arroz_Caldo,_Grape_Custard,_Fruits,_Virgin_Light.jpg"
  },
+ "asadong-manok": {
+  "file": "asadong-manok.jpg",
+  "via": "Flickr",
+  "title": "Chicken asado",
+  "author": "VirtualWolf",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/7281432@N05/16567187311"
+ },
  "batchoy": {
   "file": "batchoy.jpg",
   "title": "LaPazBatchoy.jpg",
@@ -175,6 +184,15 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Fishball_and_Kwek-kwek,_Capalonga_(S._Ciencia)_-_Flickr.jpg"
  },
+ "crispy-fried-garlic": {
+  "file": "crispy-fried-garlic.jpg",
+  "via": "Flickr",
+  "title": "Wilted Kale Salad with Deep-fried Garlic & Lemon",
+  "author": "SaucyGlo",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/67238971@N04/7198751360"
+ },
  "daing-na-bangus": {
   "file": "daing-na-bangus.jpg",
   "title": "Daing na Bangus, June 2025.jpg",
@@ -223,6 +241,24 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Escabeche_Filipino_Food_at_Night.jpg"
  },
+ "estofadong-tulya": {
+  "file": "estofadong-tulya.jpg",
+  "via": "Flickr",
+  "title": "Freschezza Del Mare",
+  "author": "larryjh1234",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/83886716@N00/5589845228"
+ },
+ "garlic-mayo-dip": {
+  "file": "garlic-mayo-dip.jpg",
+  "via": "Flickr",
+  "title": "Filet, broccoli gratin and crispy oven fries with truffle ketchup and garlic aioli to dip! #nomnom #itswhatsfordinner #f",
+  "author": "Dana Moos",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/32870650@N08/26224146412"
+ },
  "ginataang-bilo-bilo": {
   "file": "ginataang-bilo-bilo.jpg",
   "title": "Ginataang Bilo-Bilo, Jun 2024.jpg",
@@ -247,6 +283,15 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Ginisang_Ampalaya_with_Egg_01.jpg"
  },
+ "ginisang-mais": {
+  "file": "ginisang-mais.jpg",
+  "via": "Flickr",
+  "title": "corn shrimp chowder",
+  "author": "stu_spivack",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/35034346243@N01/1882096864"
+ },
  "ginisang-munggo": {
   "file": "ginisang-munggo.jpg",
   "title": "Ginisang munggo with fried bangus.jpg",
@@ -263,6 +308,33 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Saut%C3%A9ed_chayote_okra_chicken_luncheon_meat_01.jpg"
  },
+ "green-mango-juice": {
+  "file": "green-mango-juice.jpg",
+  "via": "Flickr",
+  "title": "Watermelon Mango Salad",
+  "author": "Vegan Feast Catering",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/25128194@N02/4722874703"
+ },
+ "guisadong-pusit": {
+  "file": "guisadong-pusit.jpg",
+  "via": "Wikimedia",
+  "title": "Adobong pusit (squid adobo) - Philippines",
+  "author": "Obsidian Soul",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=83221195"
+ },
+ "guisadong-sitaw": {
+  "file": "guisadong-sitaw.jpg",
+  "via": "Flickr",
+  "title": "小龙包 Xiao Long Bao - Din Tai Fung AUD8.80",
+  "author": "avlxyz",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/10559879@N00/3731287727"
+ },
  "halo-halo": {
   "file": "halo-halo.jpg",
   "title": "A glass of Halo-Halo (shaved or crushed ice dessert in the Philippines).jpg",
@@ -270,6 +342,15 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:A_glass_of_Halo-Halo_(shaved_or_crushed_ice_dessert_in_the_Philippines).jpg"
+ },
+ "hamon": {
+  "file": "hamon.jpg",
+  "via": "Flickr",
+  "title": "Honey Glazed Ham and Roasted Turkey Breast - my crazy carving",
+  "author": "avlxyz",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/10559879@N00/2139372630"
  },
  "hot-chocolate": {
   "file": "hot-chocolate.jpg",
@@ -295,6 +376,15 @@
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "page": "https://commons.wikimedia.org/wiki/File:Sinugba_(Inihaw_na_liempo)_-_grilled_pork_belly,_Philippines_with_dipping_sauce.jpg"
  },
+ "inihaw-na-manok": {
+  "file": "inihaw-na-manok.jpg",
+  "via": "Flickr",
+  "title": "Barbecue",
+  "author": "~MVI~ (warped)",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/20119750@N00/2519504521"
+ },
  "kaldereta": {
   "file": "kaldereta.jpg",
   "title": "Paul Kaldereta.jpg",
@@ -310,6 +400,15 @@
   "license": "CC BY 3.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Oxtail_kare-kare_1.JPG"
+ },
+ "kilawing-puso-ng-saging": {
+  "file": "kilawing-puso-ng-saging.jpg",
+  "via": "Flickr",
+  "title": "Tokyo Banana Heart",
+  "author": "michielm73",
+  "license": "Public domain 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "page": "https://www.flickr.com/photos/140265216@N08/26310624012"
  },
  "kinilaw": {
   "file": "kinilaw.jpg",
@@ -342,6 +441,15 @@
   "license": "CC0",
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "page": "https://commons.wikimedia.org/wiki/File:Lechon_Kawali_-_BRUHA_2024-05-23.jpg"
+ },
+ "liver-paste": {
+  "file": "liver-paste.jpg",
+  "via": "Flickr",
+  "title": "liver pate",
+  "author": "stu_spivack",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/35034346243@N01/10991339633"
  },
  "lumpiang-sariwa": {
   "file": "lumpiang-sariwa.jpg",
@@ -383,6 +491,15 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Pork_Menudo_(Filipino_Pork_Stew).jpg"
  },
+ "misua-manok": {
+  "file": "misua-manok.jpg",
+  "via": "Wikimedia",
+  "title": "Misua noodle making Taiwan",
+  "author": "MaxChu from (optional)",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=2634332"
+ },
  "morcon": {
   "file": "morcon.jpg",
   "title": "Morcon (Philippines), SM City Baliwag.jpg",
@@ -398,6 +515,15 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Nilagang_baboy_2.jpg"
+ },
+ "paksiw-na-isda": {
+  "file": "paksiw-na-isda.jpg",
+  "via": "Flickr",
+  "title": "Fish Paksiw (Inun-unan) in El Nido",
+  "author": "georgeparrilla",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/92444599@N00/3029130438"
  },
  "pancit-canton": {
   "file": "pancit-canton.jpg",
@@ -430,6 +556,24 @@
   "license": "CC BY-SA 3.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Bag_of_pandesal.JPG"
+ },
+ "pastel-de-pollo": {
+  "file": "pastel-de-pollo.jpg",
+  "via": "Flickr",
+  "title": "Chicken Pot Pie",
+  "author": "gtrwndr87",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/11440689@N03/2140033260"
+ },
+ "pesang-isda": {
+  "file": "pesang-isda.jpg",
+  "via": "Flickr",
+  "title": "Scampi Miso Soup - Sushi Bar at the Fish Market AUD6 - by Julia",
+  "author": "avlxyz",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/10559879@N00/3544196772"
  },
  "pinakbet": {
   "file": "pinakbet.jpg",
@@ -503,6 +647,24 @@
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
   "page": "https://commons.wikimedia.org/wiki/File:Puto_(Filipino_rice_cake)_with_cheese.jpg"
  },
+ "rellenong-alimasag": {
+  "file": "rellenong-alimasag.jpg",
+  "via": "Flickr",
+  "title": "Stuffed crabs",
+  "author": "quinn.anya",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/53326337@N00/4187083775"
+ },
+ "rellenong-talong": {
+  "file": "rellenong-talong.jpg",
+  "via": "Flickr",
+  "title": "Millet&tofu stuffed eggplant / Berenjena rellena de mijo y tofu",
+  "author": "Lablascovegmenu",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/35022955@N06/5549965311"
+ },
  "sago-gulaman": {
   "file": "sago-gulaman.jpg",
   "title": "Guinomis (Ilonggo Sago Gulaman) at Imay's.jpg",
@@ -575,6 +737,15 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Soup_Macaroni_in_Hong_Kong.jpg"
  },
+ "sopas-upo": {
+  "file": "sopas-upo.jpg",
+  "via": "Wikimedia",
+  "title": "File:07163jfCuisine of the Philippines Bottle gourd fvf 12.jpg",
+  "author": "Judgefloro",
+  "license": "CC0 1.0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=61316470"
+ },
  "sotanghon-guisado": {
   "file": "sotanghon-guisado.jpg",
   "title": "Pancit sotanghon (Philippines) 06.jpg",
@@ -606,6 +777,24 @@
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:SUMAN_MALAGKIT_NAKABALOT_SA_SAGING_NG_SAGING_PANGASINAN.jpg"
+ },
+ "sweet-garlic-sauce": {
+  "file": "sweet-garlic-sauce.jpg",
+  "via": "Flickr",
+  "title": "Lumpia(Filipino egg roll) bento",
+  "author": "I Love Egg",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/29664345@N08/2838237064"
+ },
+ "sweet-sour-sauce": {
+  "file": "sweet-sour-sauce.jpg",
+  "via": "Flickr",
+  "title": "Fish Tiles with Sweet and Sour Sauce",
+  "author": "timsackton",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "page": "https://www.flickr.com/photos/43581314@N08/9319100330"
  },
  "sweet-spicy-sauce": {
   "file": "sweet-spicy-sauce.jpg",
@@ -639,6 +828,15 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
   "page": "https://commons.wikimedia.org/wiki/File:Tocino.jpg"
  },
+ "tomato-salted-egg-salad": {
+  "file": "tomato-salted-egg-salad.jpg",
+  "via": "Flickr",
+  "title": "food_meals_sandwiches_egg_salad_2",
+  "author": "time_anchor",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/58990192@N03/6031084738"
+ },
  "tortang-talong": {
   "file": "tortang-talong.jpg",
   "title": "Tortang Talong Bulakan.jpg",
@@ -670,6 +868,15 @@
   "license": "CC BY 2.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
   "page": "https://commons.wikimedia.org/wiki/File:Ukoy_(shrimp_fritters)_from_Vigan,_Philippines.jpg"
+ },
+ "vinegar-bagoong-sauce": {
+  "file": "vinegar-bagoong-sauce.jpg",
+  "via": "Wikimedia",
+  "title": "Bagoong 1",
+  "author": "BrokenSphere",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/w/index.php?curid=8497311"
  },
  "vinegar-garlic-sauce": {
   "file": "vinegar-garlic-sauce.jpg",
