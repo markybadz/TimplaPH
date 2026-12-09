@@ -12,16 +12,7 @@ import fetch_photos as fp
 ROOT = fp.ROOT
 OUT = os.path.join(ROOT, "candidates")
 CANDS = {
-    "garlic-mayo-dip": ["garlic mayonnaise", "aioli", "garlic dip", "mayonnaise dip"],
-    "tomato-salted-egg-salad": ["salted egg", "itlog na maalat", "tomato salted egg", "ensaladang kamatis"],
-    "crispy-fried-garlic": ["fried garlic", "garlic chips", "toasted garlic", "crispy garlic"],
-    "pesang-isda": ["pesang isda", "pesa fish", "fish ginger soup", "fish soup bok choy", "pesang dalag"],
-    "misua-manok": ["misua soup", "misua", "mee sua soup", "misua patola", "vermicelli chicken soup"],
-    "estofadong-tulya": ["tulya", "clams garlic", "sauteed clams", "clam stir fry", "halaan"],
-    "guisadong-sitaw": ["sitaw", "ginisang sitaw", "long beans stir fry", "yardlong bean dish", "string beans shrimp"],
-    "kilawing-puso-ng-saging": ["puso ng saging", "banana blossom salad", "banana flower dish", "banana heart salad"],
-    "ginisang-mais": ["ginisang mais", "corn soup", "corn spinach soup", "corn malunggay", "sauteed corn"],
-    "green-mango-juice": ["green mango shake", "green mango juice", "raw mango drink", "mango juice glass", "aam panna"],
+    "crispy-fried-garlic": ["fried garlic chips", "golden fried garlic", "garlic flakes", "deep fried garlic", "bawang", "garlic topping"],
 }
 NEED = int(os.environ.get("PER_DISH", "8"))
 
