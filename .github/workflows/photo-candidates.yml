@@ -3,6 +3,8 @@ name: Photo candidates
 # Downloads several licensed photo candidates per dish to the photo-candidates branch for hand review.
 on:
   workflow_dispatch:
+  push:
+    branches: [photo-candidates-src]
 
 permissions:
   contents: write
