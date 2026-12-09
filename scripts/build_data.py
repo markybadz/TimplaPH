@@ -57,3 +57,9 @@ with open(dest, "w", encoding="utf-8") as fh:
     fh.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in out) + "\n]\n")
 book = sum(1 for r in out if not r["src"])
 print(f"{len(out)} recipes ({book} from the cookbook, {len(out)-book} web extras) -> {dest}")
+
+# App version shown on the About page comes from package.json, the single place to bump it.
+pkg = json.load(open(os.path.join(ROOT, "package.json"), encoding="utf-8"))
+with open(os.path.join(ROOT, "www", "version.js"), "w", encoding="utf-8") as fh:
+    fh.write(f"window.APP_VERSION = {json.dumps(pkg['version'])};\n")
+print(f"version {pkg['version']}")

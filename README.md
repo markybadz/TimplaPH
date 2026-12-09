@@ -64,3 +64,7 @@ Pick your team under Signing & Capabilities and press Run. Publishing to the App
 * 18 "Web pick" recipes were researched from Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy, Wikipedia and others; each recipe lists its sources.
 * 86 dish photos come from Wikimedia Commons under free licenses; each recipe page credits the photographer and license. Photos were checked by hand; wrong matches are listed in `REJECT`/`SKIP` in `scripts/fetch_photos.py`.
 * Dishes without a photo use original SVG illustrations from `www/art.js`. To use your own photo, save it as `www/img/dishes/<recipe-id>.jpg` and add an entry to `credits.json`.
+
+## Versioning
+
+The app version lives in one place: `"version"` in `package.json`. `scripts/build_data.py` writes it to `www/version.js` (shown at the bottom of the About page), and the Android and iOS workflows use it as the store version name. The build number (Android `versionCode`, iOS build) is the GitHub Actions run number, so it always goes up. To release a new version, bump `package.json` and push to `main`.

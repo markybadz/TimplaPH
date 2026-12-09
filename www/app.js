@@ -172,9 +172,10 @@ function about() {
   <ul class="ol"><li>${R.filter(r => !r.src.length).length} recipes are adapted from the ingredient lists in <i>The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends</i> by Miki Garcia (Tuttle Publishing). Buy the book for the full original text and photography.</li>
   <li>${R.filter(r => r.src.length).length} extra dishes (marked “Web pick”) were researched from Filipino food sites and references such as Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy and Wikipedia; each recipe links its sources.</li>
   <li>All intros, methods and tips are written in our own words.</li>
-  <li>${Object.keys(PH).length} dish photos are freely licensed images from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Dishes without a photo show original illustrations, and you can add your own photo to any recipe.</li></ul>
+  <li>${Object.keys(PH).length} dish photos are freely licensed images from Wikimedia Commons and Openverse (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Photos show the dish in general and may differ from the recipe. You can add your own photo to any recipe.</li></ul>
   <h2 style="margin-top:18px">Your data</h2><p>Saved recipes, grocery list and photos stay on this device only.</p>
-  <div class="row"><a class="btn" href="#support">Tip the dev</a><a class="btn alt" href="#home">Back to recipes</a></div></div>`;
+  <div class="row"><a class="btn" href="#support">Tip the dev</a><a class="btn alt" href="#home">Back to recipes</a></div>
+  <p class="ver">TimplaPH version ${esc(window.APP_VERSION || '1.0.0')}</p></div>`;
 }
 function notFound() { view.innerHTML = `<div class="empty"><h3>Recipe not found</h3><a class="btn" href="#home">Back to recipes</a></div>`; }
 

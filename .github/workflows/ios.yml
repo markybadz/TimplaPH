@@ -24,8 +24,10 @@ jobs:
         run: npx cap sync ios
       - name: Build for iOS simulator (unsigned)
         run: |
+          VER=$(node -p "require('./package.json').version")
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-            -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+            -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="$VER" CURRENT_PROJECT_VERSION=${{ github.run_number }} build
           cd build/Build/Products/Debug-iphonesimulator && zip -r ../../../../TimplaPH-ios-simulator.zip App.app
       - uses: actions/upload-artifact@v4
         with:
