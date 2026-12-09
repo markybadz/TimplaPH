@@ -9,6 +9,9 @@ on:
     workflows: ["Fetch dish photos"]
     types: [completed]
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -46,3 +49,22 @@ jobs:
         with:
           name: TimplaPH-android-apk
           path: TimplaPH-v*-debug.apk
+      - name: Publish release with the APK
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "TimplaPH-v$VER-debug.apk" TimplaPH.apk
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            gh release upload "v$VER" "TimplaPH-v$VER-debug.apk" TimplaPH.apk --clobber
+          else
+            gh release create "v$VER" "TimplaPH-v$VER-debug.apk" TimplaPH.apk --target "$GITHUB_SHA" \
+              --title "TimplaPH v$VER" --notes "Android app (debug build). Download TimplaPH.apk, open it on your phone and allow installs from this source."
+          fi
+      - name: Save the APK to the downloads branch
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir /tmp/dl && cp TimplaPH.apk /tmp/dl/ && echo "$VER" > /tmp/dl/VERSION
+          cd /tmp/dl && git init -q -b downloads && git add . \
+            && git -c user.name="github-actions[bot]" -c user.email="41898729+github-actions[bot]@users.noreply.github.com" commit -qm "TimplaPH v$VER APK" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" downloads
