@@ -184,3 +184,4 @@ button{cursor:pointer}
 @keyframes rise{0%{opacity:0;transform:translateY(8px)}40%{opacity:.7}100%{opacity:0;transform:translateY(-14px)}}
 @media(prefers-reduced-motion:reduce){.steam,.timer.ring{animation:none}.card{transition:none}}
 @media print{.top,.tabbar,.timers,.rtools,.back,.addg,.tbtn,.cookbtn,.tipcta{display:none!important}}
+.ver{margin-top:22px;font-size:13px;color:var(--soft);text-align:center}
