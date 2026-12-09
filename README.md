@@ -12,6 +12,8 @@ One codebase runs as a web app and is wrapped with [Capacitor](https://capacitor
 | `scripts/build_data.py` | Merges `data/` into `www/recipes.json`, checks links between recipes, assigns each dish its illustration. |
 | `www/` | The app itself (HTML, CSS, JS, recipe data, images). |
 | `www/img/donate-qr.png` | InstaPay QR shown on the Tip screen. Replace it to change where tips go. |
+| `www/img/dishes/` | Dish photos from Wikimedia Commons plus `credits.json` (photographer, license, source page). |
+| `scripts/fetch_photos.py` | Finds freely licensed photos (CC0, public domain, CC BY, CC BY-SA) for each recipe. Run it from **Actions → Fetch dish photos**. |
 | `resources/` | App icon and splash used for the Android and iOS builds. |
 | `.github/workflows/` | Automatic Android APK build on every push to `main`; manual iOS simulator build. |
 
@@ -60,4 +62,5 @@ Pick your team under Signing & Capabilities and press Run. Publishing to the App
 
 * 91 recipes adapt the ingredient lists of *The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends* by Miki Garcia (Tuttle Publishing). Intros, methods and tips are rewritten in our own words; buy the book for the original.
 * 18 "Web pick" recipes were researched from Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy, Wikipedia and others; each recipe lists its sources.
-* Dish illustrations are original SVG artwork generated in `www/art.js`.
+* 86 dish photos come from Wikimedia Commons under free licenses; each recipe page credits the photographer and license. Photos were checked by hand; wrong matches are listed in `REJECT`/`SKIP` in `scripts/fetch_photos.py`.
+* Dishes without a photo use original SVG illustrations from `www/art.js`. To use your own photo, save it as `www/img/dishes/<recipe-id>.jpg` and add an entry to `credits.json`.

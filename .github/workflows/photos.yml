@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install Pillow
+        run: pip install --quiet pillow
       - name: Fetch photos
         run: python3 -I scripts/fetch_photos.py ${{ github.event.inputs.refresh == 'true' && '--refresh' || '' }}
       - name: Optimize images
