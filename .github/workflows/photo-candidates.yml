@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install --quiet pillow
-      - run: python3 -I scripts/photo_candidates.py
+      - run: python3 scripts/photo_candidates.py
       - name: Push to photo-candidates branch
         run: |
           git config user.name "github-actions[bot]"
