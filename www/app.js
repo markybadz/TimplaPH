@@ -173,7 +173,7 @@ function about() {
   <li>${R.filter(r => r.src.length).length} extra dishes (marked “Web pick”) were researched from Filipino food sites and references such as Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy and Wikipedia; each recipe links its sources.</li>
   <li>All intros, methods and tips are written in our own words.</li>
   <li>${Object.keys(PH).length} dish photos are freely licensed images from Wikimedia Commons and Openverse (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Photos show the dish in general and may differ from the recipe. You can add your own photo to any recipe.</li></ul>
-  <h2 style="margin-top:18px">Your data</h2><p>Saved recipes, grocery list and photos stay on this device only.</p>
+  <h2 style="margin-top:18px">Your data</h2><p>Saved recipes, grocery list and photos stay on this device only. Read the full <a href="privacy.html">privacy policy</a>.</p>
   <div class="row"><a class="btn" href="#support">Tip the dev</a><a class="btn alt" href="#home">Back to recipes</a></div>
   <p class="ver">TimplaPH version ${esc(window.APP_VERSION || '1.0.0')}</p></div>`;
 }
