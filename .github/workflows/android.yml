@@ -43,6 +43,28 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+      - name: Build signed release bundle for Google Play
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::notice::Signing secrets not set, skipping the Google Play bundle"; exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          (cd android && ./gradlew bundleRelease --no-daemon)
+          AAB="TimplaPH-v$VER-release.aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KEY_PASSWORD" -keypass "$KEY_PASSWORD" \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" upload
+          jarsigner -verify "$AAB" | tail -1
+          rm -f "$RUNNER_TEMP/upload.jks"
+          echo "AAB=$AAB" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: env.AAB != ''
+        with:
+          name: TimplaPH-google-play-aab
+          path: ${{ env.AAB }}
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk TimplaPH-v$VER-debug.apk
       - uses: actions/upload-artifact@v4

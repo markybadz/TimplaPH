@@ -68,3 +68,12 @@ Pick your team under Signing & Capabilities and press Run. Publishing to the App
 ## Versioning
 
 The app version lives in one place: `"version"` in `package.json`. `scripts/build_data.py` writes it to `www/version.js` (shown at the bottom of the About page), and the Android and iOS workflows use it as the store version name. The build number (Android `versionCode`, iOS build) is the GitHub Actions run number, so it always goes up. To release a new version, bump `package.json` and push to `main`.
+
+## Google Play release
+
+Package name: `ph.timpla.app`. Each Android build also makes a signed `.aab` for Google Play when two repository secrets are set (Settings → Secrets and variables → Actions):
+
+- `ANDROID_UPLOAD_KEYSTORE`: the upload keystore, base64-encoded (alias `upload`).
+- `ANDROID_UPLOAD_PASSWORD`: its password (same for the store and the key).
+
+Download the `TimplaPH-google-play-aab` artifact from the build and upload it in Play Console. The app uses Play App Signing, so this is only the upload key: if it is ever lost, Google can reset it. Bump `version` in `package.json` before each new Play upload; the build number goes up on its own.
