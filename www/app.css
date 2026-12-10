@@ -45,7 +45,7 @@ button{cursor:pointer}
 .hero h1 em{font-style:normal;color:var(--mango)}
 .hero p{margin:10px 0 18px;max-width:56ch;opacity:.92;font-size:17px}
 .heroart{border-radius:24px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.3);aspect-ratio:400/260;position:relative;text-decoration:none;display:block}
-.heroart svg{width:100%;height:100%;display:block}
+.heroart svg,.heroart .photo{width:100%;height:100%;display:block;object-fit:cover}
 .heroart span{position:absolute;left:12px;bottom:12px;background:rgba(20,30,20,.78);color:#fff;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px}
 .search{display:flex;align-items:center;gap:8px;background:#fff;color:#1f2a22;border-radius:999px;padding:4px 6px 4px 16px;box-shadow:var(--shadow)}
 .search input{flex:1;border:0;background:none;font-size:16px;padding:10px 0;color:#1f2a22;outline:none}
