@@ -36,9 +36,8 @@ jobs:
           echo "VER=$VER" >> "$GITHUB_ENV"
           sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VER\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
-          # Google Play's automatic protection needs Android 7.0 (SDK 24) or newer
-          sed -i -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android/variables.gradle
-          grep minSdkVersion android/variables.gradle
+          # Google Play needs minSdk 24+ (automatic protection) and targetSdk 36+ (Capacitor 8 defaults)
+          grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
       - name: Generate app icon and splash
         run: npx capacitor-assets generate --android --iconBackgroundColor '#1d5c38' --splashBackgroundColor '#1d5c38' || echo "icon generation skipped"
       - name: Sync web app into Android project
