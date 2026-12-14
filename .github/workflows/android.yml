@@ -45,10 +45,10 @@ jobs:
       - name: Timer notification icon and test-build app ID
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/debug/res/values
-          cp resources/android/ic_stat_timer.xml android/app/src/main/res/drawable/
+          cp resources/android-res/ic_stat_timer.xml android/app/src/main/res/drawable/
           # The GitHub test APK is a debug build. Give it its own app ID and name so it installs
           # next to the Google Play app instead of clashing with it (different signing keys).
-          cp resources/android/debug-strings.xml android/app/src/debug/res/values/strings.xml
+          cp resources/android-res/debug-strings.xml android/app/src/debug/res/values/strings.xml
           sed -i 's/buildTypes {/buildTypes {\n        debug {\n            applicationIdSuffix ".dev"\n        }/' android/app/build.gradle
           grep -A4 "buildTypes {" android/app/build.gradle
       - name: Sync web app into Android project

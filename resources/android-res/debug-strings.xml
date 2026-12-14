@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Name for the GitHub test build (ph.timpla.app.dev), so it is easy to tell apart from the Google Play app. -->
+<resources>
+    <string name="app_name">TimplaPH Dev</string>
+    <string name="title_activity_main">TimplaPH Dev</string>
+</resources>
