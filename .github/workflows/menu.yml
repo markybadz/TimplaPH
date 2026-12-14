@@ -1,0 +1,40 @@
+name: Publish online menu
+
+# When dishes (data/*.json) or dish photos (www/img/dishes/) change on main, this checks them,
+# shrinks big photos and rebuilds www/menu.json. Installed apps read that file from GitHub,
+# so the change reaches everyone without a new app release. See MENU.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "www/img/dishes/**"
+      - "scripts/build_data.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: online-menu
+  cancel-in-progress: false
+
+jobs:
+  menu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pillow
+        run: pip install --quiet pillow
+      - name: Shrink large photos
+        run: python3 -I scripts/shrink_photos.py
+      - name: Check recipes and build menu.json
+        run: python3 -I scripts/build_data.py
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add www/menu.json www/version.js www/img/dishes
+          if git diff --cached --quiet; then echo "Online menu already up to date"; exit 0; fi
+          git commit -m "Publish online menu [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done; exit 1

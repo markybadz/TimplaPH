@@ -1,0 +1,16 @@
+rules_version = '2';
+// TimplaPH: each signed-in person can read and write only their own sync document.
+// Paste this into Firebase console > Firestore Database > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['favs', 'grocery', 'checks', 'done', 'mod', 'updatedAt', 'app'])
+        && request.resource.data.favs is string && request.resource.data.favs.size() < 50000
+        && request.resource.data.grocery is string && request.resource.data.grocery.size() < 200000
+        && request.resource.data.checks is string && request.resource.data.checks.size() < 100000
+        && request.resource.data.done is string && request.resource.data.done.size() < 100000;
+    }
+  }
+}

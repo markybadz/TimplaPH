@@ -14,6 +14,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
+      - name: Leave out sign-in on iOS for now
+        # The Firebase plugins need GoogleService-Info.plist and Xcode setup on iOS (see FIREBASE-SETUP.md).
+        # Until then the iOS build skips them; the app hides sign-in when they are missing.
+        run: npm uninstall --no-audit --no-fund @capacitor-firebase/authentication @capacitor-firebase/firestore firebase
       - name: Copy Capacitor core into the web app
         run: npm run vendor
       - name: Build recipe data
