@@ -227,11 +227,12 @@
  },
  "ensaladang-kangkong": {
   "file": "ensaladang-kangkong.jpg",
-  "title": "Chinese Convolvulus - Kangkong..jpg",
-  "author": "SarKaLay စာကလေး",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Chinese_Convolvulus_-_Kangkong..jpg"
+  "title": "Ensaladang kangkong (morning glory salad, Philippines).jpg",
+  "author": "Arnold Gatilao",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ensaladang_kangkong_(morning_glory_salad,_Philippines).jpg",
+  "via": "Wikimedia Commons"
  },
  "escabeche": {
   "file": "escabeche.jpg",
@@ -739,20 +740,21 @@
  },
  "sopas-upo": {
   "file": "sopas-upo.jpg",
-  "via": "Wikimedia",
-  "title": "File:07163jfCuisine of the Philippines Bottle gourd fvf 12.jpg",
+  "title": "873Home cooking of ginisang upo with Campbells Cream of Mushroom Soup 22.jpg",
   "author": "Judgefloro",
-  "license": "CC0 1.0",
+  "license": "CC0",
   "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "page": "https://commons.wikimedia.org/w/index.php?curid=61316470"
+  "page": "https://commons.wikimedia.org/wiki/File:873Home_cooking_of_ginisang_upo_with_Campbells_Cream_of_Mushroom_Soup_22.jpg",
+  "via": "Wikimedia Commons"
  },
  "sotanghon-guisado": {
   "file": "sotanghon-guisado.jpg",
-  "title": "Pancit sotanghon (Philippines) 06.jpg",
-  "author": "Obsidian Soul",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "page": "https://commons.wikimedia.org/wiki/File:Pancit_sotanghon_(Philippines)_06.jpg"
+  "title": "Lutong Bahay - Sotanghon Guisado with Bacon",
+  "author": "dbgg1979",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "page": "https://www.flickr.com/photos/11538141@N08/4386319238",
+  "via": "Flickr"
  },
  "spicy-vinegar-dip": {
   "file": "spicy-vinegar-dip.jpg",
@@ -778,15 +780,6 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:SUMAN_MALAGKIT_NAKABALOT_SA_SAGING_NG_SAGING_PANGASINAN.jpg"
  },
- "sweet-garlic-sauce": {
-  "file": "sweet-garlic-sauce.jpg",
-  "via": "Flickr",
-  "title": "Lumpia(Filipino egg roll) bento",
-  "author": "I Love Egg",
-  "license": "CC BY 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-  "page": "https://www.flickr.com/photos/29664345@N08/2838237064"
- },
  "sweet-sour-sauce": {
   "file": "sweet-sour-sauce.jpg",
   "via": "Flickr",
@@ -795,14 +788,6 @@
   "license": "CC BY-SA 2.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
   "page": "https://www.flickr.com/photos/43581314@N08/9319100330"
- },
- "sweet-spicy-sauce": {
-  "file": "sweet-spicy-sauce.jpg",
-  "title": "Banana Ketchup.jpg",
-  "author": "Khayri R.R. Woulfe",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Banana_Ketchup.jpg"
  },
  "taho": {
   "file": "taho.jpg",
@@ -877,14 +862,6 @@
   "license": "CC BY-SA 3.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "page": "https://commons.wikimedia.org/w/index.php?curid=8497311"
- },
- "vinegar-garlic-sauce": {
-  "file": "vinegar-garlic-sauce.jpg",
-  "title": "Traditional Cebuano fermented condiments and dipping sauces inside Toledo Public Market.jpg",
-  "author": "QueenCityCebu",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Traditional_Cebuano_fermented_condiments_and_dipping_sauces_inside_Toledo_Public_Market.jpg"
  },
  "yema": {
   "file": "yema.jpg",

@@ -11,7 +11,7 @@ One codebase runs as a web app and is wrapped with [Capacitor](https://capacitor
 | `data/*.json` | Recipe sources, one file per chapter. Edit these to add or change recipes. |
 | `scripts/build_data.py` | Merges `data/` into `www/recipes.json`, checks links between recipes, assigns each dish its illustration. |
 | `www/` | The app itself (HTML, CSS, JS, recipe data, images). |
-| `www/img/donate-qr.png` | InstaPay QR shown on the Tip screen. Replace it to change where tips go. |
+| `www/img/donate-qr.png` | InstaPay QR shown on the Tip screen. Replace it to change where tips go. The Tip screen is hidden on iOS, where Apple requires in-app purchase for tips. |
 | `www/img/dishes/` | Dish photos from Wikimedia Commons plus `credits.json` (photographer, license, source page). |
 | `scripts/fetch_photos.py` | Finds freely licensed photos (CC0, public domain, CC BY, CC BY-SA) for each recipe. Run it from **Actions → Fetch dish photos**. |
 | `resources/` | App icon and splash used for the Android and iOS builds. |
@@ -42,7 +42,7 @@ npx http-server www -p 8080      # open http://localhost:8080
 
 ## Android APK
 
-Every push to `main` builds a debug APK on GitHub Actions. Open **Actions → Build Android APK → latest run → Artifacts → TimplaPH-android-apk**, unzip, and install `TimplaPH-debug.apk` on a phone (allow "Install unknown apps").
+Every push to `main` builds a debug APK on GitHub Actions. It installs as **TimplaPH Dev** (app ID `ph.timpla.app.dev`), so it sits next to the Google Play app instead of clashing with it. The same run builds the signed `.aab` for Google Play (artifact **TimplaPH-google-play-aab**). Open **Actions → Build Android APK → latest run → Artifacts → TimplaPH-android-apk**, unzip, and install `TimplaPH-debug.apk` on a phone (allow "Install unknown apps").
 
 To build locally: install Android Studio, then `npx cap add android && npm run android` and press Run.
 

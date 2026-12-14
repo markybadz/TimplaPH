@@ -3,7 +3,12 @@
 const CATS = [
   ['all', 'All dishes'], ['meat', 'Pork & Beef'], ['poultry', 'Chicken'], ['seafood', 'Seafood'], ['soups', 'Soups'],
   ['vegetables', 'Gulay'], ['rice-noodles', 'Rice & Pancit'], ['appetizers', 'Merienda & Pica-pica'], ['desserts', 'Desserts & Drinks'], ['basics', 'Sawsawan & Basics']];
-const MEALS = [['breakfast', 'Almusal'], ['lunch', 'Tanghalian'], ['dinner', 'Hapunan'], ['merienda', 'Merienda'], ['pulutan', 'Pulutan'], ['party', 'Handaan'], ['holiday', 'Pasko & Fiesta'], ['drinks', 'Drinks']];
+const MEALS = [['breakfast', 'Almusal'], ['lunch', 'Tanghalian'], ['dinner', 'Hapunan'], ['merienda', 'Merienda'], ['pulutan', 'Pulutan'], ['party', 'Handaan'], ['holiday', 'Pasko & Fiesta'], ['drinks', 'Drinks'], ['side', 'Sawsawan & sides']];
+/* native plugins (Capacitor); all are optional so the web preview still works */
+const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform()), PLATFORM = (CAP && CAP.getPlatform && CAP.getPlatform()) || 'web';
+const plug = n => { try { return NATIVE && CAP.isPluginAvailable(n) ? CAP.registerPlugin(n) : null; } catch { return null; } };
+const AppP = plug('App'), Notif = plug('LocalNotifications'), Awake = plug('KeepAwake');
+const TIPS = PLATFORM !== 'ios'; /* App Store requires in-app purchase for tips, so the tip jar is Android and web only */
 const QUICK = [['quick', 'Under 30 min'], ['spicy', 'Maanghang'], ['web', 'New from the web']];
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,16 +18,32 @@ const store = {
 };
 let R = [], byId = {};
 const S = { cat: store.get('cat', 'all'), meal: '', quick: '', q: '', sort: 'az', favs: new Set(store.get('favs', [])), scale: {}, checks: {}, done: {} };
+for (const [k, v] of Object.entries(store.get('checks', {}))) S.checks[k] = new Set(v);
+for (const [k, v] of Object.entries(store.get('done', {}))) S.done[k] = new Set(v);
+const saveTicks = () => { const o = m => Object.fromEntries(Object.entries(m).filter(([, v]) => v.size).map(([k, v]) => [k, [...v]])); store.set('checks', o(S.checks)); store.set('done', o(S.done)); };
 const view = $('#view');
 
 /* ---------- helpers ---------- */
 const total = r => (r.prep || 0) + (r.cook || 0);
 const mins = m => m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`;
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const photo = id => store.get('photo-' + id, null);
+/* your own photos live in IndexedDB (much more room than localStorage's ~5 MB) */
+const PHOTOS = {};
+let dbp = null;
+const idb = () => dbp || (dbp = new Promise((res, rej) => { const o = indexedDB.open('timplaph', 1); o.onupgradeneeded = () => o.result.createObjectStore('photos'); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); }));
+const idbDo = (mode, fn) => idb().then(db => new Promise((res, rej) => { const tx = db.transaction('photos', mode), r = fn(tx.objectStore('photos')); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error); }));
+async function loadPhotos() {
+  const old = Object.keys(localStorage).filter(k => k.startsWith('tp-photo-'));
+  try {
+    for (const k of old) { await idbDo('readwrite', st => st.put(JSON.parse(localStorage.getItem(k)), k.slice(9))); localStorage.removeItem(k); }
+    const keys = await idbDo('readonly', st => st.getAllKeys()), vals = await idbDo('readonly', st => st.getAll());
+    keys.forEach((k, i) => PHOTOS[k] = vals[i]);
+  } catch { old.forEach(k => { try { PHOTOS[k.slice(9)] = JSON.parse(localStorage.getItem(k)); } catch {} }); }
+}
+const photo = id => PHOTOS[id] || null;
 let PH = {};
 const imgOf = (r, cls) => { const p = photo(r.id) || (PH[r.id] && 'img/dishes/' + PH[r.id].file); return p ? `<img class="photo" src="${esc(p)}" alt="Photo of ${esc(r.name)}" loading="lazy" onerror="this.outerHTML=dishArt(byIdG['${r.id}'],'${cls || 'art'}')">` : dishArt(r, cls || 'art'); };
-const photoCredit = r => { const c = PH[r.id]; if (!c || photo(r.id)) return ''; return `<p class="credit">Photo: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)}, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}, via ${esc(c.via || 'Wikimedia Commons')}. Photos show the dish in general and may differ from this recipe.</p>`; };
+const photoCredit = r => { const c = PH[r.id]; if (!c || photo(r.id)) return ''; return `<p class="credit">Photo: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)}, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}, via ${esc(c.via || 'Wikimedia Commons')}, cropped or resized for this app. Photos show the dish in general and may differ from this recipe.</p>`; };
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
 function heart(on) { return `<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>`; }
 
@@ -67,11 +88,11 @@ function filtered() {
   return list;
 }
 function card(r) {
-  return `<a class="card" href="#r-${r.id}">${imgOf(r)}
-    ${r.src.length ? '<span class="badge web">Web pick</span>' : r.region ? `<span class="badge">${esc(r.region)}</span>` : ''}
-    <button class="fav ${S.favs.has(r.id) ? 'on' : ''}" data-fav="${r.id}" aria-label="Save ${esc(r.name)}">${heart()}</button>
+  return `<div class="card"><a class="cardlink" href="#r-${r.id}">${imgOf(r)}
     <div class="body"><h3>${esc(r.name)}</h3>${r.local && r.local !== r.name ? `<div class="local">${esc(r.local)}</div>` : ''}
-    <div class="meta"><span>${mins(total(r))}${r.wait ? ' + ' + esc(r.wait) : ''}</span><span>Serves ${esc(r.servesText)}</span></div></div></a>`;
+    <div class="meta"><span>${mins(total(r))}${r.wait ? ' + ' + esc(r.wait) : ''}</span><span>Serves ${esc(r.servesText)}</span></div></div></a>
+    ${r.src.length ? '<span class="badge web">Web pick</span>' : r.region ? `<span class="badge">${esc(r.region)}</span>` : ''}
+    <button class="fav ${S.favs.has(r.id) ? 'on' : ''}" data-fav="${r.id}" aria-label="Save ${esc(r.name)}" aria-pressed="${S.favs.has(r.id)}">${heart()}</button></div>`;
 }
 const CAT_PICK = { all: 'kare-kare', meat: 'lechon-kawali', poultry: 'chicken-adobo', seafood: 'daing-na-bangus', soups: 'sinigang-na-baboy', vegetables: 'pinakbet', 'rice-noodles': 'pancit-luglug', appetizers: 'lumpiang-shanghai', desserts: 'halo-halo', basics: 'achara' };
 function catImg(k) {
@@ -90,11 +111,11 @@ function home() {
     <div class="stats"><span>${R.filter(r => !r.src.length).length} from the cookbook</span><span>${R.filter(r => r.src.length).length} web picks</span><span>${S.favs.size} saved</span></div>
   </div><a class="heroart" href="#r-${pick.id}">${imgOf(pick)}<span>Ulam of the day: ${esc(pick.name)}</span></a></section>
   <section class="band">
-    <div class="cats" role="list">${CATS.map(([k, l]) => `<button class="cat ${S.cat === k ? 'on' : ''}" data-cat="${k}" role="listitem">${catImg(k)}${esc(l)}</button>`).join('')}</div>
+    <div class="cats">${CATS.map(([k, l]) => `<button class="cat ${S.cat === k ? 'on' : ''}" data-cat="${k}" aria-pressed="${S.cat === k}">${catImg(k)}${esc(l)}</button>`).join('')}</div>
     <div class="chips">${MEALS.map(([k, l]) => `<button class="chip ${S.meal === k ? 'on' : ''}" data-meal="${k}">${l}</button>`).join('')}${QUICK.map(([k, l]) => `<button class="chip ${S.quick === k ? 'on' : ''}" data-quick="${k}">${l}</button>`).join('')}</div>
     <div class="sortrow"><h2 id="count"></h2><select id="sort" aria-label="Sort recipes"><option value="az">A to Z</option><option value="quick">Quickest first</option><option value="cat">By category</option></select></div>
     <div class="grid" id="grid"></div>
-    <a class="tipcta" href="#support">${cupSvg()}<span><b>Enjoying TimplaPH?</b>Treat the dev to a kape. Every tip keeps the recipes coming.</span></a>
+    ${TIPS ? `<a class="tipcta" href="#support">${cupSvg()}<span><b>Enjoying TimplaPH?</b>Treat the dev to a kape. Every tip keeps the recipes coming.</span></a>` : ''}
   </section>`;
   $('#sort').value = S.sort;
   renderGrid();
@@ -115,7 +136,7 @@ function recipe(id) {
     const i = n++, { q, rest } = scaleLine(line, k);
     return `<li class="${checks.has(i) ? 'done' : ''}"><input type="checkbox" id="i${i}" data-ing="${i}" ${checks.has(i) ? 'checked' : ''}><label for="i${i}">${q ? `<span class="q">${esc(q)}</span>` : ''}${esc(rest)}</label></li>`;
   }).join('');
-  const steps = r.steps.map((s, i) => `<li class="${done.has(i) ? 'done' : ''}"><div><div data-step="${i}">${esc(s)}</div>${durations(s).map(sec => `<button class="tbtn" data-timer="${sec}" data-label="${esc(r.name)}: step ${i + 1}">Start ${mins(sec / 60)} timer</button>`).join('')}</div></li>`).join('');
+  const steps = r.steps.map((s, i) => `<li class="${done.has(i) ? 'done' : ''}"><div><div data-step="${i}" role="button" tabindex="0" aria-pressed="${done.has(i)}" title="Tap to mark this step done">${esc(s)}</div>${durations(s).map(sec => `<button class="tbtn" data-timer="${sec}" data-label="${esc(r.name)}: step ${i + 1}">Start ${mins(sec / 60)} timer</button>`).join('')}</div></li>`).join('');
   view.innerHTML = `
   <div class="rhero">${imgOf(r, 'art')}
     <a class="pill back" href="#home" aria-label="Back to recipes">← Recipes</a>
@@ -131,13 +152,13 @@ function recipe(id) {
   </div></div>
   <div class="cols">
     <section class="panel"><h2>Sangkap <span class="scale"><button data-sc="-1" aria-label="Fewer servings">−</button><output>${k === 1 ? '1×' : (Math.round(k * 100) / 100) + '×'}</output><button data-sc="1" aria-label="More servings">+</button></span></h2>
-      <ul class="ing">${ing}</ul><button class="addg" data-grocery>Add to grocery list</button></section>
-    <section class="panel"><h2>Paraan ng pagluluto</h2><ol class="steps">${steps}</ol>
+      <ul class="ing">${ing}</ul><button class="addg" data-grocery>Add to grocery list</button>${checks.size || done.size ? '<button class="btn alt reset" data-reset>Untick everything</button>' : ''}</section>
+    <section class="panel"><h2>Paraan ng pagluluto</h2><p class="hint">Tap a step to mark it done.</p><ol class="steps">${steps}</ol>
       ${r.tip ? `<div class="tip"><b>Kitchen tip</b><br>${esc(r.tip)}</div>` : ''}
       ${r.pairs.length ? `<h3 style="margin-top:18px">Goes well with</h3><div class="pairs">${r.pairs.map(p => `<a class="chip" href="#r-${p}">${esc(byId[p].name)}</a>`).join('')}</div>` : ''}
       <p class="credit">${r.src.length ? 'Recipe researched from: ' + r.src.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(', ') + '. Method rewritten in our own words.' : 'Ingredients adapted from <i>The Filipino Cookbook</i> by Miki Garcia (Tuttle Publishing). Method, intro and tips written in our own words.'}</p>
       ${photoCredit(r)}
-      <a class="tipcta" href="#support">${cupSvg()}<span><b>Masarap ba?</b>If this hit the spot, buy the dev a coffee.</span></a>
+      ${TIPS ? `<a class="tipcta" href="#support">${cupSvg()}<span><b>Masarap ba?</b>If this hit the spot, buy the dev a coffee.</span></a>` : ''}
     </section></div>`;
   window.scrollTo(0, 0);
 }
@@ -146,14 +167,14 @@ function cupSvg() { return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle 
 function favorites() {
   const list = R.filter(r => S.favs.has(r.id));
   view.innerHTML = `<div class="page" style="max-width:1240px"><h1>Saved recipes</h1>
-   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h3>Wala pang naka-save</h3>Tap the heart on any dish to keep it here for later.<div class="row" style="justify-content:center"><a class="btn" href="#home">Browse recipes</a></div></div>`}</div>`;
+   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>Wala pang naka-save</h2>Tap the heart on any dish to keep it here for later.<div class="row" style="justify-content:center"><a class="btn" href="#home">Browse recipes</a></div></div>`}</div>`;
 }
 function grocery() {
   const g = store.get('grocery', []);
   view.innerHTML = `<div class="page"><h1>Grocery list</h1><p>Your palengke list. Add ingredients from any recipe, then tick them off while you shop.</p>
   ${g.length ? `<ul class="glist">${g.map((it, i) => `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${i}" ${it.done ? 'checked' : ''} id="g${i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gdel="${i}" aria-label="Remove">×</button></li>`).join('')}</ul>
    <div class="row"><button class="btn" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
-   `<div class="empty"><h3>Empty basket</h3>Open a recipe and tap “Add to grocery list”.</div>`}</div>`;
+   `<div class="empty"><h2>Empty basket</h2>Open a recipe and tap “Add to grocery list”.</div>`}</div>`;
 }
 function support() {
   view.innerHTML = `<div class="page"><h1>Tip the dev, salamat!</h1>
@@ -169,12 +190,12 @@ function about() {
   view.innerHTML = `<div class="page"><h1>About TimplaPH</h1>
   <p><b>Timpla</b> means the mix, the seasoning, the way each family adjusts a dish to taste. This app is a pocket kusina of ${R.length} Filipino recipes with scalable servings, ingredient checklists, built-in timers and a hands-free cook mode.</p>
   <h2 style="margin-top:18px">Sources and credits</h2>
-  <ul class="ol"><li>${R.filter(r => !r.src.length).length} recipes are adapted from the ingredient lists in <i>The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends</i> by Miki Garcia (Tuttle Publishing). Buy the book for the full original text and photography.</li>
+  <ul class="ol"><li>${R.filter(r => !r.src.length).length} recipes (the book's main dishes plus their sawsawan and side recipes, each listed on its own) are adapted from the ingredient lists in <i>The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends</i> by Miki Garcia (Tuttle Publishing). Buy the book for the full original text and photography.</li>
   <li>${R.filter(r => r.src.length).length} extra dishes (marked “Web pick”) were researched from Filipino food sites and references such as Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy and Wikipedia; each recipe links its sources.</li>
   <li>All intros, methods and tips are written in our own words.</li>
   <li>${Object.keys(PH).length} dish photos are freely licensed images from Wikimedia Commons and Openverse (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Photos show the dish in general and may differ from the recipe. You can add your own photo to any recipe.</li></ul>
   <h2 style="margin-top:18px">Your data</h2><p>Saved recipes, grocery list and photos stay on this device only. Read the full <a href="privacy.html">privacy policy</a>.</p>
-  <div class="row"><a class="btn" href="#support">Tip the dev</a><a class="btn alt" href="#home">Back to recipes</a></div>
+  <div class="row">${TIPS ? '<a class="btn" href="#support">Tip the dev</a>' : ''}<a class="btn alt" href="#home">Back to recipes</a></div>
   <p class="ver">TimplaPH version ${esc(window.APP_VERSION || '1.0.0')}</p></div>`;
 }
 function notFound() { view.innerHTML = `<div class="empty"><h3>Recipe not found</h3><a class="btn" href="#home">Back to recipes</a></div>`; }
@@ -183,7 +204,7 @@ function notFound() { view.innerHTML = `<div class="empty"><h3>Recipe not found<
 let wake = null;
 function cookMode(id, i = 0) {
   const r = byId[id]; let el = $('.cook'); if (!el) { el = document.createElement('div'); el.className = 'cook'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Cook mode'); document.body.append(el); }
-  try { navigator.wakeLock?.request('screen').then(w => wake = w).catch(() => {}); } catch {}
+  keepAwake(true);
   const s = r.steps[i];
   el.innerHTML = `<div class="ct"><h2>${esc(r.name)}</h2><button class="pill" data-cookclose>Close</button></div>
    <div class="bar"><i style="width:${((i + 1) / r.steps.length) * 100}%"></i></div>
@@ -191,7 +212,14 @@ function cookMode(id, i = 0) {
    <div class="cn"><button class="prev" data-cstep="${i - 1}" ${i ? '' : 'disabled'}>Back</button><button class="next" data-cstep="${i + 1 < r.steps.length ? i + 1 : 'end'}">${i + 1 < r.steps.length ? 'Next step' : 'Kain na! Done'}</button></div>`;
   el.dataset.id = id;
 }
-function closeCook() { $('.cook')?.remove(); try { wake?.release(); } catch {} wake = null; }
+function keepAwake(on) {
+  if (Awake) { (on ? Awake.keepAwake() : Awake.allowSleep()).catch(() => {}); return; }
+  if (on && !wake) { try { navigator.wakeLock?.request('screen').then(w => { wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; }); }).catch(() => {}); } catch {} }
+  if (!on && wake) { try { wake.release(); } catch {} wake = null; }
+}
+/* the browser drops a wake lock when the page is hidden; take it again when cook mode is still open */
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('.cook')) keepAwake(true); });
+function closeCook() { const open = $('.cook'); open?.remove(); if (open) keepAwake(false); }
 
 /* ---------- timers ---------- */
 const T = []; let ac = null;
@@ -199,7 +227,26 @@ function beep() {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.25, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + .3); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .3); }); } catch {}
   try { navigator.vibrate?.([300, 150, 300]); } catch {}
 }
-function addTimer(sec, label) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch {} T.push({ id: Date.now() + Math.random(), end: Date.now() + sec * 1000, label, rang: false }); drawTimers(); toast(`Timer set: ${mins(sec / 60)}`); }
+/* timers are saved and also scheduled as phone notifications, so they still go off when the screen is locked */
+const saveTimers = () => store.set('timers', T.map(({ id, end, label, nid }) => ({ id, end, label, nid })));
+let notifAsked = false;
+async function notify(t) {
+  if (!Notif) return;
+  try {
+    let p = await Notif.checkPermissions();
+    if (p.display !== 'granted' && !notifAsked) { notifAsked = true; p = await Notif.requestPermissions(); }
+    if (p.display !== 'granted') { toast('Allow notifications to hear timers when the screen is off'); return; }
+    await Notif.schedule({ notifications: [{ id: t.nid, title: 'Timer done: kain na!', body: t.label, schedule: { at: new Date(t.end), allowWhileIdle: true } }] });
+  } catch {}
+}
+const unnotify = t => { try { Notif?.cancel({ notifications: [{ id: t.nid }] }).catch(() => {}); } catch {} };
+function addTimer(sec, label) {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch {}
+  const t = { id: Date.now() + Math.random(), nid: Math.floor(Math.random() * 2e9) + 1, end: Date.now() + sec * 1000, label, rang: false };
+  T.push(t); saveTimers(); notify(t); drawTimers(); toast(`Timer set: ${mins(sec / 60)}`);
+}
+/* bring back timers from the last session; drop ones that finished more than 10 minutes ago */
+store.get('timers', []).forEach(t => { if (t.end > Date.now() - 600000) T.push({ ...t, rang: t.end <= Date.now() }); });
 function drawTimers() {
   const now = Date.now();
   $('#timers').innerHTML = T.map(t => { const left = Math.max(0, Math.round((t.end - now) / 1000)); const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
@@ -211,28 +258,36 @@ setInterval(() => { if (!T.length) return; const now = Date.now(); T.forEach(t =
 function savePhoto(id, file) {
   const img = new Image(), url = URL.createObjectURL(file);
   img.onload = () => { const max = 900, k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-    if (store.set('photo-' + id, c.toDataURL('image/jpeg', .78))) { toast('Photo saved'); route(); } else toast('Not enough storage for this photo'); };
+    const data = c.toDataURL('image/jpeg', .78);
+    idbDo('readwrite', st => st.put(data, id)).then(() => { PHOTOS[id] = data; toast('Photo saved'); route(); }, () => toast('Not enough storage for this photo')); };
   img.onerror = () => toast('Could not read that image'); img.src = url;
 }
 
 /* ---------- events ---------- */
 function toggleFav(id) { S.favs.has(id) ? S.favs.delete(id) : S.favs.add(id); store.set('favs', [...S.favs]); }
+function toggleStep(el) {
+  const id = location.hash.slice(3), i = +el.dataset.step, s = S.done[id] || (S.done[id] = new Set());
+  const on = !s.has(i); on ? s.add(i) : s.delete(i); saveTicks();
+  el.setAttribute('aria-pressed', on); el.closest('li').classList.toggle('done', on);
+}
 document.addEventListener('click', e => {
+  const st = !e.target.closest('button,a') && e.target.closest('.steps [data-step]'); if (st) return toggleStep(st);
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
-  if (d.fav) { e.preventDefault(); toggleFav(d.fav); location.hash.startsWith('#r-') ? route() : (t.classList.toggle('on'), location.hash === '#favorites' && favorites()); return; }
-  if (d.cat) { S.cat = d.cat; store.set('cat', S.cat); document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b === t)); renderGrid(); }
+  if (d.fav) { e.preventDefault(); toggleFav(d.fav); location.hash.startsWith('#r-') ? route() : (t.classList.toggle('on'), t.setAttribute('aria-pressed', S.favs.has(d.fav)), location.hash === '#favorites' && favorites()); return; }
+  if (d.cat) { S.cat = d.cat; store.set('cat', S.cat); document.querySelectorAll('.cat').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-pressed', b === t); }); renderGrid(); }
   if (d.meal != null) { S.meal = S.meal === d.meal ? '' : d.meal; document.querySelectorAll('[data-meal]').forEach(b => b.classList.toggle('on', b.dataset.meal === S.meal)); renderGrid(); }
   if (d.quick != null) { S.quick = S.quick === d.quick ? '' : d.quick; document.querySelectorAll('[data-quick]').forEach(b => b.classList.toggle('on', b.dataset.quick === S.quick)); renderGrid(); }
   if (d.clear != null) { S.cat = 'all'; S.meal = S.quick = S.q = ''; home(); }
   const id = location.hash.slice(3);
   if (d.sc) { const steps = [.5, 1, 1.5, 2, 3, 4], cur = S.scale[id] || 1; const i = steps.indexOf(cur) + +d.sc; if (i >= 0 && i < steps.length) { S.scale[id] = steps[i]; route(); } }
   if (d.timer) addTimer(+d.timer, d.label);
-  if (d.tdel) { T.splice(T.findIndex(x => String(x.id) === d.tdel), 1); drawTimers(); }
-  if (d.tadd) { const x = T.find(x => String(x.id) === d.tadd); if (x) x.end += 60000; drawTimers(); }
+  if (d.tdel) { const i = T.findIndex(x => String(x.id) === d.tdel); if (i >= 0) { unnotify(T[i]); T.splice(i, 1); } saveTimers(); drawTimers(); }
+  if (d.tadd) { const x = T.find(x => String(x.id) === d.tadd); if (x) { x.end += 60000; unnotify(x); notify(x); saveTimers(); } drawTimers(); }
   if (d.cook != null) cookMode(id);
   if (d.cookclose != null) closeCook();
   if (d.cstep != null) { const cid = $('.cook').dataset.id; d.cstep === 'end' ? (closeCook(), toast('Kain na! Enjoy your meal')) : cookMode(cid, +d.cstep); }
-  if (d.rmphoto != null) { try { localStorage.removeItem('tp-photo-' + id); } catch {} route(); }
+  if (d.rmphoto != null) { delete PHOTOS[id]; idbDo('readwrite', st => st.delete(id)).catch(() => {}); route(); }
+  if (d.reset != null) { S.checks[id] = new Set(); S.done[id] = new Set(); saveTicks(); route(); }
   if (d.grocery != null) { const r = byId[id], k = S.scale[id] || 1, g = store.get('grocery', []); r.ing.filter(l => !l.startsWith('## ')).forEach(l => { const { q, rest } = scaleLine(l, k); g.push({ t: (q ? q + ' ' : '') + rest.trim(), from: r.name, done: false }); }); store.set('grocery', g); toast('Added to your grocery list'); }
   const g = store.get('grocery', []);
   if (d.gdel) { g.splice(+d.gdel, 1); store.set('grocery', g); grocery(); }
@@ -242,14 +297,14 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, id = location.hash.slice(3);
-  if (t.dataset.ing) { const s = S.checks[id]; t.checked ? s.add(+t.dataset.ing) : s.delete(+t.dataset.ing); t.closest('li').classList.toggle('done', t.checked); }
+  if (t.dataset.ing) { const s = S.checks[id] || (S.checks[id] = new Set()); t.checked ? s.add(+t.dataset.ing) : s.delete(+t.dataset.ing); t.closest('li').classList.toggle('done', t.checked); saveTicks(); }
   if (t.dataset.g) { const g = store.get('grocery', []); g[+t.dataset.g].done = t.checked; store.set('grocery', g); t.closest('li').classList.toggle('done', t.checked); }
   if (t.id === 'sort') { S.sort = t.value; renderGrid(); }
   if (t.id === 'ph' && t.files[0]) savePhoto(id, t.files[0]);
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; renderGrid(); } });
 document.addEventListener('submit', e => { e.preventDefault(); $('#grid')?.scrollIntoView({ behavior: 'smooth' }); $('#q')?.blur(); });
-document.addEventListener('keydown', e => { const c = $('.cook'); if (!c) return; if (e.key === 'Escape') closeCook(); if (e.key === 'ArrowRight') c.querySelector('.next')?.click(); if (e.key === 'ArrowLeft') c.querySelector('.prev:not([disabled])')?.click(); });
+document.addEventListener('keydown', e => { const st = e.target.closest?.('.steps [data-step]'); if (st && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleStep(st); return; } const c = $('.cook'); if (!c) return; if (e.key === 'Escape') closeCook(); if (e.key === 'ArrowRight') c.querySelector('.next')?.click(); if (e.key === 'ArrowLeft') c.querySelector('.prev:not([disabled])')?.click(); });
 
 /* ---------- router ---------- */
 function route() {
@@ -259,16 +314,26 @@ function route() {
   if (h.startsWith('r-')) recipe(h.slice(2));
   else if (h === 'favorites') favorites();
   else if (h === 'grocery') grocery();
-  else if (h === 'support') support();
+  else if (h === 'support' && TIPS) support();
   else if (h === 'about') about();
   else home();
 }
 window.addEventListener('hashchange', () => { route(); if (!location.hash.startsWith('#r-')) window.scrollTo(0, 0); });
 
+/* Android back button: close cook mode, then go back a screen, then leave the app from the recipe list */
+AppP?.addListener('backButton', () => {
+  if ($('.cook')) return closeCook();
+  const h = location.hash.slice(1) || 'home';
+  if (h !== 'home') return history.length > 1 ? history.back() : (location.hash = '#home');
+  AppP.exitApp();
+});
+if (!TIPS) document.querySelectorAll('[data-nav="support"]').forEach(a => a.remove());
+
 Promise.all([
+  loadPhotos(),
   fetch('recipes.json').then(res => res.json()).catch(() => window.RECIPES || []),
   fetch('img/dishes/credits.json').then(res => res.ok ? res.json() : {}).catch(() => ({}))
-]).then(([data, ph]) => {
+]).then(([, data, ph]) => {
   R = data; PH = ph || {}; R.forEach(r => byId[r.id] = r); window.byIdG = byId;
   if (!R.length) { view.innerHTML = '<p class="loading">Could not load recipes.</p>'; return; }
   route();

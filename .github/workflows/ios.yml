@@ -13,13 +13,15 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+      - name: Copy Capacitor core into the web app
+        run: npm run vendor
       - name: Build recipe data
         run: python3 -I scripts/build_data.py
       - name: Add iOS platform
         run: npx cap add ios
       - name: Generate app icon and splash
-        run: npx capacitor-assets generate --ios --iconBackgroundColor '#1d5c38' --splashBackgroundColor '#1d5c38' || echo "icon generation skipped"
+        run: npx capacitor-assets generate --ios --iconBackgroundColor '#1d5c38' --splashBackgroundColor '#1d5c38'
       - name: Sync web app into iOS project
         run: npx cap sync ios
       - name: Build for iOS simulator (unsigned)

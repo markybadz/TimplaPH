@@ -4,7 +4,7 @@ name: Photo candidates
 on:
   workflow_dispatch:
   push:
-    branches: [photo-candidates-src, claude/project-thread-ts51e3]
+    branches: [photo-candidates-src]
 
 permissions:
   contents: write
