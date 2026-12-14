@@ -3,6 +3,16 @@
   "appName": "TimplaPH",
   "webDir": "www",
   "backgroundColor": "#1d5c38",
-  "android": { "allowMixedContent": false },
-  "ios": { "contentInset": "never" }
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_timer",
+      "iconColor": "#1d5c38"
+    }
+  }
 }

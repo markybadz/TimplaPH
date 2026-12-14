@@ -1,18 +1,22 @@
 {
   "name": "timplaph",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "TimplaPH: Filipino cooking guide app (web, Android, iOS via Capacitor)",
   "scripts": {
     "data": "python3 -I scripts/build_data.py",
     "serve": "npx http-server www -p 8080",
     "android": "npx cap sync android && npx cap open android",
-    "ios": "npx cap sync ios && npx cap open ios"
+    "ios": "npx cap sync ios && npx cap open ios",
+    "vendor": "cp node_modules/@capacitor/core/dist/capacitor.js www/vendor/capacitor.js"
   },
   "dependencies": {
+    "@capacitor-community/keep-awake": "^8.0.1",
     "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/ios": "^8.6.3"
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/local-notifications": "^8.3.1"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

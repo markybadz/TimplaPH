@@ -25,7 +25,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+      - name: Copy Capacitor core into the web app
+        run: npm run vendor
       - name: Build recipe data
         run: python3 -I scripts/build_data.py
       - name: Add Android platform
@@ -39,7 +41,16 @@ jobs:
           # Google Play needs minSdk 24+ (automatic protection) and targetSdk 36+ (Capacitor 8 defaults)
           grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
       - name: Generate app icon and splash
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#1d5c38' --splashBackgroundColor '#1d5c38' || echo "icon generation skipped"
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#1d5c38' --splashBackgroundColor '#1d5c38'
+      - name: Timer notification icon and test-build app ID
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/debug/res/values
+          cp resources/android-res/ic_stat_timer.xml android/app/src/main/res/drawable/
+          # The GitHub test APK is a debug build. Give it its own app ID and name so it installs
+          # next to the Google Play app instead of clashing with it (different signing keys).
+          cp resources/android-res/debug-strings.xml android/app/src/debug/res/values/strings.xml
+          sed -i 's/buildTypes {/buildTypes {\n        debug {\n            applicationIdSuffix ".dev"\n        }/' android/app/build.gradle
+          grep -A4 "buildTypes {" android/app/build.gradle
       - name: Sync web app into Android project
         run: npx cap sync android
       - name: Build debug APK
@@ -83,7 +94,7 @@ jobs:
             gh release upload "v$VER" "TimplaPH-v$VER-debug.apk" TimplaPH.apk --clobber
           else
             gh release create "v$VER" "TimplaPH-v$VER-debug.apk" TimplaPH.apk --target "$GITHUB_SHA" \
-              --title "TimplaPH v$VER" --notes "Android app (debug build). Download TimplaPH.apk, open it on your phone and allow installs from this source."
+              --title "TimplaPH v$VER" --notes "Android test build (TimplaPH Dev, installs next to the Google Play app). Download TimplaPH.apk, open it on your phone and allow installs from this source."
           fi
       - name: Save the APK to the downloads branch
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

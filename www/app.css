@@ -71,6 +71,7 @@ button{cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .card{background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);text-decoration:none;display:flex;flex-direction:column;position:relative;transition:transform .15s}
 .card:hover{transform:translateY(-3px)}
+.cardlink{display:flex;flex-direction:column;flex:1;color:inherit;text-decoration:none}
 .card .art,.card .photo{width:100%;aspect-ratio:400/260;display:block;object-fit:cover}
 .card .body{padding:10px 14px 14px;display:flex;flex-direction:column;gap:2px;flex:1}
 .card h3{font-size:19px}
@@ -82,7 +83,7 @@ button{cursor:pointer}
 .fav svg{width:22px;height:22px;fill:none;stroke:var(--chili);stroke-width:2}
 .fav.on svg{fill:var(--chili)}
 .empty{padding:40px 16px;text-align:center;color:var(--soft)}
-.empty h3{color:var(--ink);margin-bottom:6px}
+.empty h2,.empty h3{color:var(--ink);margin-bottom:6px}
 
 /* recipe page */
 .rhero{position:relative;max-width:1240px;margin:0 auto}
@@ -121,6 +122,10 @@ button{cursor:pointer}
 .steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line)}
 .steps li::before{content:counter(s);width:40px;height:40px;border-radius:50%;background:var(--mango);color:#2a1e00;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:19px}
 .steps li.done{opacity:.55}
+.steps [data-step]{cursor:pointer}
+.steps li.done [data-step]{text-decoration:line-through}
+.hint{font-size:14px;color:var(--soft);margin:-4px 0 6px}
+.reset{margin-top:10px;width:100%}
 .tbtn{margin-top:8px;border:1.5px solid var(--leaf);background:transparent;color:var(--leaf);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px;min-height:40px;margin-right:6px}
 :root[data-theme=dark] .tbtn{border-color:var(--mango);color:var(--mango)}
 .tip{margin-top:16px;background:light-dark(#fff6dc,#2c2614);border-radius:14px;padding:14px 16px}
@@ -129,7 +134,7 @@ button{cursor:pointer}
 .pairs a{text-decoration:none}
 .credit{font-size:13px;color:var(--soft);margin-top:16px}
 .credit a{overflow-wrap:anywhere}
-.cookbtn{background:var(--chili);color:#fff;border:0;border-radius:14px;padding:12px 18px;font-weight:800;min-height:48px;margin-top:14px}
+.cookbtn{background:#b3341c;color:#fff;border:0;border-radius:14px;padding:12px 18px;font-weight:800;min-height:48px;margin-top:14px}
 
 /* cook mode */
 .cook{position:fixed;inset:0;z-index:50;background:var(--leaf);color:#fff;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) max(5vw,18px) calc(20px + env(safe-area-inset-bottom))}
@@ -185,3 +190,4 @@ button{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.steam,.timer.ring{animation:none}.card{transition:none}}
 @media print{.top,.tabbar,.timers,.rtools,.back,.addg,.tbtn,.cookbtn,.tipcta{display:none!important}}
 .ver{margin-top:22px;font-size:13px;color:var(--soft);text-align:center}
+.empty h2{font-size:22px}

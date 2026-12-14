@@ -12,7 +12,11 @@ import fetch_photos as fp
 ROOT = fp.ROOT
 OUT = os.path.join(ROOT, "candidates")
 CANDS = {
-    "crispy-fried-garlic": ["fried garlic chips", "golden fried garlic", "garlic flakes", "deep fried garlic", "bawang", "garlic topping"],
+    "vinegar-garlic-sauce": ["sawsawang suka", "spiced vinegar", "vinegar dipping sauce", "sukang maanghang", "garlic vinegar dip", "vinegar garlic sauce", "suka at bawang"],
+    "sweet-garlic-sauce": ["garlic sauce", "sweet garlic sauce", "lumpia sauce", "garlic dipping sauce", "sweet soy dipping sauce", "dipping sauce bowl"],
+    "sweet-spicy-sauce": ["banana ketchup", "sweet chili sauce", "sweet and spicy sauce", "chili dipping sauce", "banana sauce", "sweet chili dip"],
+    "salabat": ["salabat", "ginger tea", "ginger tea cup", "hot ginger drink", "ginger brew", "teh jahe"],
+    "sinangag": ["sinangag", "garlic fried rice", "tapsilog", "longsilog", "fried rice garlic", "silog"],
 }
 NEED = int(os.environ.get("PER_DISH", "8"))
 
