@@ -191,3 +191,14 @@ button{cursor:pointer}
 @media print{.top,.tabbar,.timers,.rtools,.back,.addg,.tbtn,.cookbtn,.tipcta{display:none!important}}
 .ver{margin-top:22px;font-size:13px;color:var(--soft);text-align:center}
 .empty h2{font-size:22px}
+/* account and sync */
+.acct{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.acct p{margin:0 0 10px}
+.btn.danger{background:var(--chili);color:#fff;border-color:var(--chili)}
+.btn.link{background:none;border:0;color:var(--leaf);text-decoration:underline;padding-left:4px;padding-right:4px}
+.btn.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1.5px solid #dadce0}
+.emailform{display:grid;gap:12px;max-width:420px}
+.emailform label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.emailform input{font:inherit;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:46px}
+.syncnudge{display:flex;gap:12px;align-items:center;background:var(--leaf2);border-radius:16px;padding:12px 16px;margin:4px 0 18px;text-decoration:none;color:var(--ink);font-size:15px}
+.syncnudge b{display:block}

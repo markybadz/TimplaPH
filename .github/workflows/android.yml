@@ -26,12 +26,39 @@ jobs:
           java-version: 21
       - name: Install dependencies
         run: npm ci
+      - name: Sign-in and sync (Firebase)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          # Sign-in needs the Firebase config file. Without it the app is built without the
+          # Firebase plugins, so it still runs, just without the optional sign-in. See FIREBASE-SETUP.md.
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::notice::GOOGLE_SERVICES_JSON secret not set, building without sign-in and sync"
+            npm uninstall --no-audit --no-fund @capacitor-firebase/authentication @capacitor-firebase/firestore firebase
+          else
+            echo "FIREBASE=1" >> "$GITHUB_ENV"
+          fi
       - name: Copy Capacitor core into the web app
         run: npm run vendor
       - name: Build recipe data
         run: python3 -I scripts/build_data.py
       - name: Add Android platform
         run: npx cap add android
+      - name: Add Firebase config
+        if: env.FIREBASE == '1'
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          node -e '
+            const j = JSON.parse(require("fs").readFileSync("android/app/google-services.json", "utf8"));
+            const pk = j.client.map(c => c.client_info.android_client_info.package_name);
+            console.log("Firebase project", j.project_info.project_id, "apps:", pk.join(", "));
+            const miss = ["ph.timpla.app", "ph.timpla.app.dev"].filter(p => !pk.includes(p));
+            if (miss.length) { console.log("::error::google-services.json has no Android app for " + miss.join(" and ") + ". Add it in Firebase (Project settings > Your apps), download google-services.json again and update the GOOGLE_SERVICES_JSON secret."); process.exit(1); }'
+          # include the Google Sign-In SDK of the authentication plugin
+          sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
+          head -3 android/variables.gradle
       - name: Set app version
         run: |
           VER=$(node -p "require('./package.json').version")
@@ -55,7 +82,11 @@ jobs:
         run: npx cap sync android
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          # Same debug key on every build, so the test APK updates in place and Google sign-in
+          # works with the SHA-1 registered in Firebase (see FIREBASE-SETUP.md). Not a secret.
+          mkdir -p ~/.android && cp ../resources/android-debug.keystore ~/.android/debug.keystore
+          ./gradlew assembleDebug --no-daemon
       - name: Build signed release bundle for Google Play
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}

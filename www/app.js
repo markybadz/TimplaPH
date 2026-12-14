@@ -14,12 +14,20 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('tp-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('tp-' + k, JSON.stringify(v)); return true; } catch { return false; } }
+  set(k, v, fromCloud) { try { localStorage.setItem('tp-' + k, JSON.stringify(v)); if (!fromCloud && SYNC_KEYS.includes(k)) touched(k); return true; } catch { return false; } }
 };
+/* things that follow you between phones when you sign in (photos stay on the phone) */
+const SYNC_KEYS = ['favs', 'grocery', 'checks', 'done'];
+/* change time per item; always later than the last synced one, even if phone clocks differ */
+function touched(k) { const m = store.get('mod', {}); m[k] = Math.max(Date.now(), (m[k] || 0) + 1); store.set('mod', m); schedulePush(); }
 let R = [], byId = {};
-const S = { cat: store.get('cat', 'all'), meal: '', quick: '', q: '', sort: 'az', favs: new Set(store.get('favs', [])), scale: {}, checks: {}, done: {} };
-for (const [k, v] of Object.entries(store.get('checks', {}))) S.checks[k] = new Set(v);
-for (const [k, v] of Object.entries(store.get('done', {}))) S.done[k] = new Set(v);
+const S = { cat: store.get('cat', 'all'), meal: '', quick: '', q: '', sort: 'az', favs: new Set(), scale: {}, checks: {}, done: {} };
+function loadState() {
+  S.favs = new Set(store.get('favs', [])); S.checks = {}; S.done = {};
+  for (const [k, v] of Object.entries(store.get('checks', {}))) S.checks[k] = new Set(v);
+  for (const [k, v] of Object.entries(store.get('done', {}))) S.done[k] = new Set(v);
+}
+loadState();
 const saveTicks = () => { const o = m => Object.fromEntries(Object.entries(m).filter(([, v]) => v.size).map(([k, v]) => [k, [...v]])); store.set('checks', o(S.checks)); store.set('done', o(S.done)); };
 const view = $('#view');
 
@@ -30,8 +38,9 @@ const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '
 /* your own photos live in IndexedDB (much more room than localStorage's ~5 MB) */
 const PHOTOS = {};
 let dbp = null;
-const idb = () => dbp || (dbp = new Promise((res, rej) => { const o = indexedDB.open('timplaph', 1); o.onupgradeneeded = () => o.result.createObjectStore('photos'); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); }));
-const idbDo = (mode, fn) => idb().then(db => new Promise((res, rej) => { const tx = db.transaction('photos', mode), r = fn(tx.objectStore('photos')); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error); }));
+const idb = () => dbp || (dbp = new Promise((res, rej) => { const o = indexedDB.open('timplaph', 2); o.onupgradeneeded = () => { for (const n of ['photos', 'kv']) if (!o.result.objectStoreNames.contains(n)) o.result.createObjectStore(n); }; o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); }));
+const idbDo = (mode, fn, name = 'photos') => idb().then(db => new Promise((res, rej) => { const tx = db.transaction(name, mode), r = fn(tx.objectStore(name)); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error); }));
+const kvGet = k => idbDo('readonly', st => st.get(k), 'kv').catch(() => null), kvPut = (k, v) => idbDo('readwrite', st => st.put(v, k), 'kv').catch(() => {});
 async function loadPhotos() {
   const old = Object.keys(localStorage).filter(k => k.startsWith('tp-photo-'));
   try {
@@ -42,8 +51,8 @@ async function loadPhotos() {
 }
 const photo = id => PHOTOS[id] || null;
 let PH = {};
-const imgOf = (r, cls) => { const p = photo(r.id) || (PH[r.id] && 'img/dishes/' + PH[r.id].file); return p ? `<img class="photo" src="${esc(p)}" alt="Photo of ${esc(r.name)}" loading="lazy" onerror="this.outerHTML=dishArt(byIdG['${r.id}'],'${cls || 'art'}')">` : dishArt(r, cls || 'art'); };
-const photoCredit = r => { const c = PH[r.id]; if (!c || photo(r.id)) return ''; return `<p class="credit">Photo: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)}, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}, via ${esc(c.via || 'Wikimedia Commons')}, cropped or resized for this app. Photos show the dish in general and may differ from this recipe.</p>`; };
+const imgOf = (r, cls) => { const p = photo(r.id) || dishSrc(r.id); return p ? `<img class="photo" src="${esc(p)}" alt="Photo of ${esc(r.name)}" loading="lazy" onerror="this.outerHTML=dishArt(byIdG['${r.id}'],'${cls || 'art'}')">` : dishArt(r, cls || 'art'); };
+const photoCredit = r => { const c = PH[r.id]; if (!c || photo(r.id)) return ''; if (c.own) return '<p class="credit">Photo: TimplaPH.</p>'; return `<p class="credit">Photo: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)}, ${c.licenseUrl ? `<a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener">${esc(c.license)}</a>` : esc(c.license)}, via ${esc(c.via || 'Wikimedia Commons')}, cropped or resized for this app. Photos show the dish in general and may differ from this recipe.</p>`; };
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
 function heart(on) { return `<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>`; }
 
@@ -97,7 +106,7 @@ function card(r) {
 const CAT_PICK = { all: 'kare-kare', meat: 'lechon-kawali', poultry: 'chicken-adobo', seafood: 'daing-na-bangus', soups: 'sinigang-na-baboy', vegetables: 'pinakbet', 'rice-noodles': 'pancit-luglug', appetizers: 'lumpiang-shanghai', desserts: 'halo-halo', basics: 'achara' };
 function catImg(k) {
   const want = CAT_PICK[k], r = (PH[want] && byId[want]) || R.find(x => (k === 'all' || x.cat === k) && PH[x.id]);
-  return r ? `<img class="catart" src="img/dishes/${esc(PH[r.id].file)}" alt="" loading="lazy" style="object-fit:cover">` : (k === 'all' ? dishArt({ id: 'all', cat: 'poultry', art: 'plate', color: '#5a3a22', name: 'all' }, 'catart') : catArt(k));
+  return r ? `<img class="catart" src="${esc(dishSrc(r.id))}" alt=""" loading="lazy" style="object-fit:cover">` : (k === 'all' ? dishArt({ id: 'all', cat: 'poultry', art: 'plate', color: '#5a3a22', name: 'all' }, 'catart') : catArt(k));
 }
 function dishOfDay() { const d = new Date(); const n = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate(); const main = R.filter(r => r.cat !== 'basics' && PH[r.id]).length ? R.filter(r => r.cat !== 'basics' && PH[r.id]) : R.filter(r => r.cat !== 'basics'); return main[n % main.length]; }
 
@@ -166,12 +175,12 @@ function cupSvg() { return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle 
 
 function favorites() {
   const list = R.filter(r => S.favs.has(r.id));
-  view.innerHTML = `<div class="page" style="max-width:1240px"><h1>Saved recipes</h1>
+  view.innerHTML = `<div class="page" style="max-width:1240px"><h1>Saved recipes</h1>${syncNudge()}
    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>Wala pang naka-save</h2>Tap the heart on any dish to keep it here for later.<div class="row" style="justify-content:center"><a class="btn" href="#home">Browse recipes</a></div></div>`}</div>`;
 }
 function grocery() {
   const g = store.get('grocery', []);
-  view.innerHTML = `<div class="page"><h1>Grocery list</h1><p>Your palengke list. Add ingredients from any recipe, then tick them off while you shop.</p>
+  view.innerHTML = `<div class="page"><h1>Grocery list</h1>${syncNudge()}<p>Your palengke list. Add ingredients from any recipe, then tick them off while you shop.</p>
   ${g.length ? `<ul class="glist">${g.map((it, i) => `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${i}" ${it.done ? 'checked' : ''} id="g${i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gdel="${i}" aria-label="Remove">×</button></li>`).join('')}</ul>
    <div class="row"><button class="btn" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
    `<div class="empty"><h2>Empty basket</h2>Open a recipe and tap “Add to grocery list”.</div>`}</div>`;
@@ -193,11 +202,15 @@ function about() {
   <ul class="ol"><li>${R.filter(r => !r.src.length).length} recipes (the book's main dishes plus their sawsawan and side recipes, each listed on its own) are adapted from the ingredient lists in <i>The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends</i> by Miki Garcia (Tuttle Publishing). Buy the book for the full original text and photography.</li>
   <li>${R.filter(r => r.src.length).length} extra dishes (marked “Web pick”) were researched from Filipino food sites and references such as Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy and Wikipedia; each recipe links its sources.</li>
   <li>All intros, methods and tips are written in our own words.</li>
-  <li>${Object.keys(PH).length} dish photos are freely licensed images from Wikimedia Commons and Openverse (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Photos show the dish in general and may differ from the recipe. You can add your own photo to any recipe.</li></ul>
-  <h2 style="margin-top:18px">Your data</h2><p>Saved recipes, grocery list and photos stay on this device only. Read the full <a href="privacy.html">privacy policy</a>.</p>
+  <li>${Object.values(PH).filter(c => !c.own).length} dish photos are freely licensed images from Wikimedia Commons and Openverse (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Photos show the dish in general and may differ from the recipe. You can add your own photo to any recipe.</li></ul>
+  <h2 style="margin-top:18px">Fresh from the kusina</h2><p>New dishes and photos arrive on their own when you're online, no app update needed. Menu last updated ${esc(menuDate())}.</p>
+  <div class="row"><button class="btn alt" data-menucheck>Check for new recipes</button></div>
+  <h2 style="margin-top:18px">Your data</h2><p>${SYNC ? (USER ? `Signed in as ${esc(USER.email || 'your account')}. Your saved recipes, grocery list and cooking progress sync between your phones. Your own photos stay on this phone.` : 'Saved recipes, grocery list and photos stay on this phone. Sign in if you want to back them up and sync them to your other phones. It is optional.') : 'Saved recipes, grocery list and photos stay on this device only.'} Read the full <a href="privacy.html">privacy policy</a>.</p>
+  ${SYNC ? `<div class="row"><a class="btn" href="#account">${USER ? 'Account and sync' : 'Sign in to sync'}</a></div>` : ''}
   <div class="row">${TIPS ? '<a class="btn" href="#support">Tip the dev</a>' : ''}<a class="btn alt" href="#home">Back to recipes</a></div>
   <p class="ver">TimplaPH version ${esc(window.APP_VERSION || '1.0.0')}</p></div>`;
 }
+function syncNudge() { return SYNC && !USER ? '<a class="syncnudge" href="#account">☁️ <span><b>Back up and sync</b> Sign in to keep your saved recipes and grocery list on all your phones. Optional.</span></a>' : ''; }
 function notFound() { view.innerHTML = `<div class="empty"><h3>Recipe not found</h3><a class="btn" href="#home">Back to recipes</a></div>`; }
 
 /* ---------- cook mode ---------- */
@@ -273,6 +286,8 @@ function toggleStep(el) {
 document.addEventListener('click', e => {
   const st = !e.target.closest('button,a') && e.target.closest('.steps [data-step]'); if (st) return toggleStep(st);
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
+  if (location.hash === '#account' && t.tagName === 'BUTTON') { e.preventDefault(); accountClick(d, t); return; }
+  if (d.menucheck != null) { checkMenu(true); return; }
   if (d.fav) { e.preventDefault(); toggleFav(d.fav); location.hash.startsWith('#r-') ? route() : (t.classList.toggle('on'), t.setAttribute('aria-pressed', S.favs.has(d.fav)), location.hash === '#favorites' && favorites()); return; }
   if (d.cat) { S.cat = d.cat; store.set('cat', S.cat); document.querySelectorAll('.cat').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-pressed', b === t); }); renderGrid(); }
   if (d.meal != null) { S.meal = S.meal === d.meal ? '' : d.meal; document.querySelectorAll('[data-meal]').forEach(b => b.classList.toggle('on', b.dataset.meal === S.meal)); renderGrid(); }
@@ -306,6 +321,213 @@ document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.tar
 document.addEventListener('submit', e => { e.preventDefault(); $('#grid')?.scrollIntoView({ behavior: 'smooth' }); $('#q')?.blur(); });
 document.addEventListener('keydown', e => { const st = e.target.closest?.('.steps [data-step]'); if (st && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleStep(st); return; } const c = $('.cook'); if (!c) return; if (e.key === 'Escape') closeCook(); if (e.key === 'ArrowRight') c.querySelector('.next')?.click(); if (e.key === 'ArrowLeft') c.querySelector('.prev:not([disabled])')?.click(); });
 
+/* ---------- online menu ----------
+   Recipes and photos ship inside the app (works offline). The app also checks the public
+   TimplaPH repo for a newer menu.json, keeps the newest copy on the phone, and downloads
+   only the photos that are new or changed. See MENU.md. */
+const MENU_BASES = ['https://raw.githubusercontent.com/markybadz/TimplaPH/main/www/', 'https://cdn.jsdelivr.net/gh/markybadz/TimplaPH@main/www/'];
+const MENU_EVERY = 3 * 3600 * 1000; /* look for new recipes at most every 3 hours */
+let MENU = null, BUNDLED = null, BUNDLED_PH = {};
+const PHOTO_URL = {}; /* recipe id -> object URL of a downloaded photo saved on the phone */
+const PHOTO_CACHE = 'tp-dish-photos';
+const okId = id => typeof id === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id);
+const okUrl = u => typeof u === 'string' && /^https:\/\//.test(u);
+const okStr = (x, need) => typeof x === 'string' ? !!x.trim() || !need : x == null && !need;
+const okNum = x => typeof x === 'number' && isFinite(x) && x >= 0;
+const okList = (x, need) => Array.isArray(x) && x.every(v => typeof v === 'string') && (!need || x.length > 0);
+/* a menu from the internet is only used when every recipe in it is complete, so a typo can't break the app */
+function cleanMenu(m) {
+  if (!m || m.schema !== 1 || typeof m.version !== 'string' || typeof m.updated !== 'string' || !Array.isArray(m.recipes) || m.recipes.length < 20) return null;
+  const cats = new Set(CATS.map(c => c[0])), ids = new Set();
+  for (const r of m.recipes) {
+    if (!r || !okId(r.id) || ids.has(r.id) || !cats.has(r.cat) || !okStr(r.name, 1) || !okStr(r.intro, 1) || !okStr(r.servesText, 1) || !okNum(r.serves) || !okNum(r.prep) || !okNum(r.cook) ||
+      !okList(r.ing, 1) || !okList(r.steps, 1) || !okList(r.meals) || !okList(r.pairs) || !Array.isArray(r.src) || !r.src.every(okUrl) || !['local', 'region', 'tip', 'wait', 'art', 'color'].every(k => okStr(r[k]))) return null;
+    ids.add(r.id);
+  }
+  m.recipes.forEach(r => r.pairs = r.pairs.filter(p => ids.has(p) && p !== r.id));
+  const ph = {};
+  for (const [id, c] of Object.entries(m.photos || {})) if (ids.has(id) && c && typeof c.file === 'string' && /^[\w.-]+$/.test(c.file) && typeof c.v === 'string' && (c.own || (okUrl(c.page) && (!c.licenseUrl || /^https?:\/\//.test(c.licenseUrl))))) ph[id] = c;
+  m.photos = ph;
+  return m;
+}
+/* a dish photo: the one built into the app if it is still current, else the downloaded one */
+function dishSrc(id) {
+  const c = PH[id]; if (!c) return null;
+  const b = BUNDLED_PH[id];
+  if (b && b.v === c.v && b.file === c.file) return 'img/dishes/' + c.file;
+  return PHOTO_URL[id] || (MENU && MENU.base ? MENU.base + 'img/dishes/' + encodeURIComponent(c.file) + '?v=' + c.v : null);
+}
+const remotePhotoIds = () => Object.keys(PH).filter(id => { const b = BUNDLED_PH[id]; return !b || b.v !== PH[id].v || b.file !== PH[id].file; });
+async function loadSavedPhotos() {
+  if (!window.caches || !MENU || !MENU.base) return;
+  try {
+    const cache = await caches.open(PHOTO_CACHE);
+    for (const id of remotePhotoIds()) { const res = await cache.match(dishSrc(id)); if (res) PHOTO_URL[id] = URL.createObjectURL(await res.blob()); }
+  } catch {}
+}
+/* save new photos on the phone so they still show offline, and drop ones the menu no longer uses */
+async function savePhotosOffline() {
+  if (!window.caches || !MENU || !MENU.base) return;
+  try {
+    const cache = await caches.open(PHOTO_CACHE), want = new Set();
+    for (const id of remotePhotoIds()) {
+      const url = MENU.base + 'img/dishes/' + encodeURIComponent(PH[id].file) + '?v=' + PH[id].v; want.add(url);
+      if (PHOTO_URL[id] || await cache.match(url)) continue;
+      const res = await fetch(url); if (res.ok) { await cache.put(url, res.clone()); PHOTO_URL[id] = URL.createObjectURL(await res.blob()); }
+    }
+    for (const req of await cache.keys()) if (!want.has(req.url)) await cache.delete(req);
+  } catch {}
+}
+function useMenu(m) {
+  MENU = m; R = m.recipes; PH = m.photos || {}; byId = {}; R.forEach(r => byId[r.id] = r); window.byIdG = byId;
+}
+async function checkMenu(manual) {
+  const last = store.get('menuChecked', 0);
+  if (!manual && Date.now() - last < MENU_EVERY) return;
+  let m = null, base = '';
+  for (const b of MENU_BASES) {
+    try { const res = await fetch(b + 'menu.json?t=' + Date.now(), { cache: 'no-store' }); if (res.ok) { m = cleanMenu(await res.json()); base = b; } } catch {}
+    if (m) break;
+  }
+  if (!m) { if (manual) toast('Could not reach the online menu. Your saved recipes still work.'); return; }
+  store.set('menuChecked', Date.now());
+  m.base = base;
+  if (m.version === MENU.version || m.updated < MENU.updated) { if (MENU.base !== base && MENU !== BUNDLED) { MENU.base = base; kvPut('menu', MENU); } if (manual) { toast('You have the latest recipes'); if (location.hash === '#about') about(); } return; }
+  const added = m.recipes.filter(r => !byId[r.id]).length;
+  await kvPut('menu', m);
+  useMenu(m);
+  await savePhotosOffline();
+  toast(added ? `${added} new dish${added > 1 ? 'es' : ''} on the menu!` : 'Recipes updated');
+  /* refresh what's on screen, but never pull the page out from under someone cooking */
+  if (!$('.cook') && !/^#(r-|grocery)/.test(location.hash)) route();
+}
+async function startMenu() {
+  const [bundled, saved] = await Promise.all([
+    fetch('menu.json').then(res => res.json()).then(cleanMenu).catch(() => null),
+    kvGet('menu').then(cleanMenu).catch(() => null)]);
+  BUNDLED = bundled; BUNDLED_PH = (bundled && bundled.photos) || {};
+  /* use the downloaded menu only while it is newer than the one built into this version of the app */
+  const m = saved && (!bundled || saved.updated > bundled.updated) ? saved : bundled;
+  if (m) { useMenu(m); await loadSavedPhotos(); }
+}
+const menuDate = () => { try { return new Date(MENU.updated).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; } };
+
+/* ---------- sign-in and sync (optional) ----------
+   Uses Firebase on the phone (Google or email sign-in, Firestore for storage). The app works the
+   same without an account; signing in only backs up and syncs saved recipes, the grocery list
+   and ticked-off ingredients and steps. Builds without Firebase set up simply hide this. */
+const Auth = plug('FirebaseAuthentication'), FS = plug('FirebaseFirestore');
+const SYNC = !!(Auth && FS);
+let USER = null, pushT = null, syncing = Promise.resolve(), authBusy = false;
+const docRef = () => 'users/' + USER.uid;
+const DEF = { favs: [], grocery: [], checks: {}, done: {} };
+function mergeVal(k, a, b) { /* first sync on this phone: keep everything from both sides */
+  if (k === 'favs') return [...new Set([...a, ...b])];
+  if (k === 'grocery') { const seen = new Set(), out = []; for (const it of [...b, ...a]) { const key = it.t + '|' + it.from; if (!seen.has(key)) { seen.add(key); out.push(it); } } return out; }
+  const o = { ...b }; for (const [id, v] of Object.entries(a)) o[id] = [...new Set([...(o[id] || []), ...v])]; return o;
+}
+async function doSync() {
+  if (!USER || store.get('pendingDelete', '') === USER.uid) return;
+  const uid = USER.uid, { snapshot } = await FS.getDocument({ reference: docRef() });
+  const remote = (snapshot && snapshot.data) || null, rmod = (remote && remote.mod) || {};
+  const lmod = store.get('mod', {}), first = store.get('syncUid', '') !== uid, mod = {}, data = {};
+  let localChanged = false, remoteChanged = !remote;
+  for (const k of SYNC_KEYS) {
+    const lv = store.get(k, DEF[k]); let rv;
+    try { rv = remote && typeof remote[k] === 'string' ? JSON.parse(remote[k]) : undefined; } catch { rv = undefined; }
+    let v = lv; mod[k] = lmod[k] || 0;
+    if (rv !== undefined) {
+      if (first) { v = mergeVal(k, lv, rv); mod[k] = Date.now(); }
+      else if ((rmod[k] || 0) > (lmod[k] || 0)) { v = rv; mod[k] = rmod[k]; }
+    }
+    if (JSON.stringify(v) !== JSON.stringify(lv)) { store.set(k, v, true); localChanged = true; }
+    if (rv === undefined || JSON.stringify(v) !== JSON.stringify(rv) || mod[k] !== (rmod[k] || 0)) remoteChanged = true;
+    data[k] = JSON.stringify(v);
+  }
+  if (!USER || USER.uid !== uid) return;
+  if (remoteChanged) await FS.setDocument({ reference: 'users/' + uid, data: { ...data, mod, updatedAt: Date.now(), app: window.APP_VERSION || '' } });
+  store.set('mod', mod); store.set('syncUid', uid); store.set('lastSync', Date.now());
+  if (localChanged) { loadState(); if (!$('.cook')) route(); }
+}
+function syncNow(quiet) {
+  syncing = syncing.then(doSync).then(() => { if (location.hash === '#account') account(); },
+    e => { if (!quiet) toast(/network|offline|unavailable/i.test(String(e && e.message)) ? 'Offline. Your changes will sync later.' : 'Sync failed. Will try again later.'); });
+  return syncing;
+}
+function schedulePush() { if (!USER) return; clearTimeout(pushT); pushT = setTimeout(() => syncNow(true), 2500); }
+const authMsg = e => {
+  const s = String((e && (e.code || e.message)) || '');
+  if (/cancel/i.test(s)) return '';
+  if (/invalid-credential|wrong-password|user-not-found|INVALID_LOGIN/i.test(s)) return 'Wrong email or password.';
+  if (/email-already-in-use|EMAIL_EXISTS/i.test(s)) return 'That email already has an account. Tap Sign in instead.';
+  if (/weak-password|WEAK_PASSWORD/i.test(s)) return 'Use a password with at least 6 characters.';
+  if (/invalid-email|INVALID_EMAIL/i.test(s)) return 'That email address doesn’t look right.';
+  if (/too-many|TOO_MANY/i.test(s)) return 'Too many tries. Wait a few minutes and try again.';
+  if (/network/i.test(s)) return 'No internet connection.';
+  if (/recent-login|RECENT_LOGIN/i.test(s)) return 'recent';
+  return 'Something went wrong. Please try again.';
+};
+async function authDo(fn) {
+  if (authBusy) return; authBusy = true;
+  try { const r = await fn(); return r || true; } catch (e) { const m = authMsg(e); if (m && m !== 'recent') toast(m); return m === 'recent' ? 'recent' : null; } finally { authBusy = false; }
+}
+async function signedIn(user) {
+  USER = user || null;
+  if (location.hash === '#account') account();
+  if (USER) syncNow(true);
+}
+async function deleteAccount() {
+  if (!USER) return;
+  const uid = USER.uid;
+  store.set('pendingDelete', uid);
+  const r = await authDo(async () => { await FS.deleteDocument({ reference: 'users/' + uid }); await Auth.deleteUser(); });
+  if (r === 'recent') { toast('For your safety, sign in again to finish deleting your account.'); await Auth.signOut().catch(() => {}); USER = null; account(); return; }
+  if (!r) return;
+  store.set('pendingDelete', ''); store.set('syncUid', ''); store.set('lastSync', 0);
+  USER = null; toast('Account deleted. Your recipes are still on this phone.'); account();
+}
+function account() {
+  const u = USER, pending = u && store.get('pendingDelete', '') === u.uid, last = store.get('lastSync', 0);
+  view.innerHTML = `<div class="page"><h1>Account and sync</h1>
+  ${!SYNC ? `<p>Sign-in is not available in this version of the app. Everything you save stays on this phone.</p>` : u ? `
+   <div class="acct"><p>Signed in as <b>${esc(u.email || u.displayName || 'your account')}</b></p>
+   ${pending ? `<p>You started deleting this account. Tap the button below to finish.</p><div class="row"><button class="btn danger" data-delacct="go">Finish deleting my account</button></div>` : `
+   <p>Your saved recipes, grocery list and ticked-off ingredients and steps are backed up and sync to every phone where you sign in with this account. ${last ? 'Last synced ' + esc(new Date(last).toLocaleString()) + '.' : ''}</p>
+   <div class="row"><button class="btn" data-syncnow>Sync now</button><button class="btn alt" data-signout>Sign out</button></div>`}</div>
+   <h2 style="margin-top:28px">Delete account</h2>
+   <p>This permanently deletes your TimplaPH account and the copy of your saved recipes, grocery list and progress stored online. Recipes saved on this phone stay here.</p>
+   <div class="row">${pending ? '' : `<button class="btn danger" data-delacct="ask">Delete my account</button>`}</div>` : `
+   <p>Signing in is optional. TimplaPH works fully without an account. Sign in to back up your saved recipes, grocery list and cooking progress, and to sync them between your phones.</p>
+   <div class="row"><button class="btn gbtn" data-gsignin><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.2-4.8 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 10z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z"/></svg>Continue with Google</button></div>
+   <h2 style="margin-top:24px">Or use your email</h2>
+   <form class="emailform" id="ef"><label>Email<input id="em" type="email" autocomplete="email" required></label>
+    <label>Password<input id="pw" type="password" autocomplete="current-password" minlength="6" required></label>
+    <div class="row"><button class="btn" data-esignin>Sign in</button><button class="btn alt" data-esignup>Create account</button><button class="btn link" type="button" data-reset-pw>Forgot password?</button></div></form>`}
+  ${SYNC ? '<p style="font-size:14px;color:var(--soft);margin-top:24px">Your own dish photos stay on this phone and are never uploaded. Read the <a href="privacy.html">privacy policy</a>.</p>' : ''}
+  <div class="row"><a class="btn alt" href="#about">Back</a></div></div>`;
+}
+async function accountClick(d, t) {
+  if (d.gsignin != null) { const r = await authDo(() => Auth.signInWithGoogle()); if (r && r.user) { toast('Signed in. Syncing your recipes'); signedIn(r.user); } }
+  if (d.esignin != null || d.esignup != null) {
+    const f = $('#ef'); if (!f.reportValidity()) return;
+    const email = $('#em').value.trim(), password = $('#pw').value;
+    const r = await authDo(() => d.esignup != null ? Auth.createUserWithEmailAndPassword({ email, password }) : Auth.signInWithEmailAndPassword({ email, password }));
+    if (r && r.user) { toast(d.esignup != null ? 'Account created. Syncing your recipes' : 'Signed in. Syncing your recipes'); signedIn(r.user); }
+  }
+  if (d.resetPw != null) { const email = $('#em').value.trim(); if (!email) { toast('Type your email first'); $('#em').focus(); return; } if (await authDo(() => Auth.sendPasswordResetEmail({ email }))) toast('Check your email for a reset link'); }
+  if (d.syncnow != null) { await syncNow(); toast('Synced'); }
+  if (d.signout != null) { await syncNow(true); await authDo(() => Auth.signOut()); USER = null; toast('Signed out. Your recipes stay on this phone.'); account(); }
+  if (d.delacct === 'ask') { t.dataset.delacct = 'go'; t.textContent = 'Tap again to delete for good'; return; }
+  if (d.delacct === 'go') deleteAccount();
+}
+async function startSync() {
+  if (!SYNC) return;
+  try {
+    Auth.addListener('authStateChange', ch => { const u = ch && ch.user; if ((u && u.uid) !== (USER && USER.uid)) signedIn(u); });
+    const { user } = await Auth.getCurrentUser(); if (user) signedIn(user);
+  } catch {}
+}
+
 /* ---------- router ---------- */
 function route() {
   const h = location.hash.slice(1) || 'home';
@@ -316,6 +538,7 @@ function route() {
   else if (h === 'grocery') grocery();
   else if (h === 'support' && TIPS) support();
   else if (h === 'about') about();
+  else if (h === 'account') account();
   else home();
 }
 window.addEventListener('hashchange', () => { route(); if (!location.hash.startsWith('#r-')) window.scrollTo(0, 0); });
@@ -327,15 +550,15 @@ AppP?.addListener('backButton', () => {
   if (h !== 'home') return history.length > 1 ? history.back() : (location.hash = '#home');
   AppP.exitApp();
 });
+/* coming back to the app: look for new recipes and pull changes made on another phone */
+AppP?.addListener('resume', () => { if (R.length) checkMenu(false); if (USER) syncNow(true); });
+document.addEventListener('visibilitychange', () => { if (!NATIVE && document.visibilityState === 'visible' && R.length) checkMenu(false); });
 if (!TIPS) document.querySelectorAll('[data-nav="support"]').forEach(a => a.remove());
 
-Promise.all([
-  loadPhotos(),
-  fetch('recipes.json').then(res => res.json()).catch(() => window.RECIPES || []),
-  fetch('img/dishes/credits.json').then(res => res.ok ? res.json() : {}).catch(() => ({}))
-]).then(([, data, ph]) => {
-  R = data; PH = ph || {}; R.forEach(r => byId[r.id] = r); window.byIdG = byId;
+Promise.all([loadPhotos(), startMenu()]).then(() => {
   if (!R.length) { view.innerHTML = '<p class="loading">Could not load recipes.</p>'; return; }
   route();
+  checkMenu(false);
+  startSync();
 });
 }

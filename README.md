@@ -9,7 +9,7 @@ One codebase runs as a web app and is wrapped with [Capacitor](https://capacitor
 | Path | What it is |
 | --- | --- |
 | `data/*.json` | Recipe sources, one file per chapter. Edit these to add or change recipes. |
-| `scripts/build_data.py` | Merges `data/` into `www/recipes.json`, checks links between recipes, assigns each dish its illustration. |
+| `scripts/build_data.py` | Checks every recipe in `data/` and builds `www/menu.json` (recipes plus the photo list). The app bundles this file and also reads the newest copy from GitHub, see [MENU.md](MENU.md). |
 | `www/` | The app itself (HTML, CSS, JS, recipe data, images). |
 | `www/img/donate-qr.png` | InstaPay QR shown on the Tip screen. Replace it to change where tips go. The Tip screen is hidden on iOS, where Apple requires in-app purchase for tips. |
 | `www/img/dishes/` | Dish photos from Wikimedia Commons plus `credits.json` (photographer, license, source page). |
@@ -63,7 +63,7 @@ Pick your team under Signing & Capabilities and press Run. Publishing to the App
 * 91 recipes adapt the ingredient lists of *The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends* by Miki Garcia (Tuttle Publishing). Intros, methods and tips are rewritten in our own words; buy the book for the original.
 * 18 "Web pick" recipes were researched from Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy, Wikipedia and others; each recipe lists its sources.
 * 86 dish photos come from Wikimedia Commons under free licenses; each recipe page credits the photographer and license. Photos were checked by hand; wrong matches are listed in `REJECT`/`SKIP` in `scripts/fetch_photos.py`.
-* Dishes without a photo use original SVG illustrations from `www/art.js`. To use your own photo, save it as `www/img/dishes/<recipe-id>.jpg` and add an entry to `credits.json`.
+* Dishes without a photo use original SVG illustrations from `www/art.js`. To use your own photo, save it as `www/img/dishes/<recipe-id>.jpg`; it is picked up automatically.
 
 ## Versioning
 
@@ -77,3 +77,9 @@ Package name: `ph.timpla.app`. Each Android build also makes a signed `.aab` for
 - `ANDROID_UPLOAD_PASSWORD`: its password (same for the store and the key).
 
 Download the `TimplaPH-google-play-aab` artifact from the build and upload it in Play Console. The app uses Play App Signing, so this is only the upload key: if it is ever lost, Google can reset it. Bump `version` in `package.json` before each new Play upload; the build number goes up on its own.
+
+## Online menu and optional sign-in
+
+* **Online menu:** dishes and photos changed on `main` reach installed apps without a new release. How to add or edit dishes: [MENU.md](MENU.md).
+* **Sign-in and sync (optional):** Google or email sign-in with Firebase backs up saved recipes, the grocery list and cooking progress. It is left out of builds until the `GOOGLE_SERVICES_JSON` secret is set. Setup, Play Data safety answers and deletion requests: [FIREBASE-SETUP.md](FIREBASE-SETUP.md). Account deletion page: [ACCOUNT-DELETION.md](ACCOUNT-DELETION.md).
+

@@ -164,7 +164,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     cpath = os.path.join(OUT, "credits.json")
     credits = json.load(open(cpath)) if os.path.exists(cpath) and not refresh else {}
-    recipes = json.load(open(os.path.join(ROOT, "www", "recipes.json"), encoding="utf-8"))
+    recipes = json.load(open(os.path.join(ROOT, "www", "menu.json"), encoding="utf-8"))["recipes"]
     got = 0
     for r in recipes:
         rid = r["id"]
