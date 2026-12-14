@@ -708,11 +708,12 @@
  },
  "sinangag": {
   "file": "sinangag.jpg",
-  "title": "Sinangag Recipe (Garlic Fried Rice).jpg",
-  "author": "Joost Nusselder",
+  "title": "Spam Meal.jpg",
+  "author": "Bing Ramos from Quezon City, Philippines",
   "license": "CC BY 2.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Sinangag_Recipe_(Garlic_Fried_Rice).jpg"
+  "page": "https://commons.wikimedia.org/wiki/File:Spam_Meal.jpg",
+  "via": "Wikimedia Commons"
  },
  "sinigang-hipon": {
   "file": "sinigang-hipon.jpg",
@@ -789,6 +790,15 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
   "page": "https://www.flickr.com/photos/43581314@N08/9319100330"
  },
+ "sweet-spicy-sauce": {
+  "file": "sweet-spicy-sauce.jpg",
+  "title": "Sweet Chili Sauce (cropped).jpg",
+  "author": "ImpromptuKitchen",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sweet_Chili_Sauce_(cropped).jpg",
+  "via": "Wikimedia Commons"
+ },
  "taho": {
   "file": "taho.jpg",
   "title": "Taho2.jpg",
@@ -862,6 +872,15 @@
   "license": "CC BY-SA 3.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "page": "https://commons.wikimedia.org/w/index.php?curid=8497311"
+ },
+ "vinegar-garlic-sauce": {
+  "file": "vinegar-garlic-sauce.jpg",
+  "title": "SpicedVinegar special.jpg",
+  "author": "Markoolio97",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:SpicedVinegar_special.jpg",
+  "via": "Wikimedia Commons"
  },
  "yema": {
   "file": "yema.jpg",
