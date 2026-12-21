@@ -255,3 +255,16 @@ button{cursor:pointer}
 .paste{margin:8px 0}.paste summary{font-weight:800;min-height:44px;display:flex;align-items:center}.paste textarea,.linkform textarea,.linkform input,#vid{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;margin:6px 0}
 .linkform{display:grid;gap:4px;margin:10px 0 18px}
 .cook .cing .grp{color:var(--mango)}.cook .cing .done label{color:rgba(255,255,255,.6)}.cook .cing label{color:#fff}
+/* v1.3: timers, wheel, own recipes */
+.timer .tbar{display:block;height:4px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:4px;overflow:hidden}.timer .tbar i{display:block;height:100%;background:var(--mango)}
+.timers .timer button{min-width:40px}
+.wheelbox{position:relative;width:min(320px,86vw);margin:12px auto}.wheelbox svg{width:100%;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25))}
+#wg{transform-origin:0 0}.wptr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:30px;color:var(--chili);z-index:2;line-height:1}
+.spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:var(--leaf);color:#fff;font-weight:900;font-size:18px;box-shadow:var(--shadow)}.spin:disabled{opacity:.5}
+#wsrc{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px;min-height:46px;font-size:16px}
+.wres{text-align:center}.wres h2{font-size:26px;margin:4px 0}
+.mini{display:flex;flex-direction:column;gap:2px;font-weight:800;font-size:13px;flex:1;min-width:80px}.mini input{margin:0!important}
+.catart.emoji{display:grid;place-items:center;font-size:30px;background:var(--leaf2)}
+.tabbar a{position:relative}.bdg{position:absolute;top:2px;left:calc(50% + 6px);background:var(--chili);color:#fff;font-style:normal;font-size:11px;font-weight:800;border-radius:999px;padding:1px 6px;min-width:18px;text-align:center}
+.nav a{position:relative}.nav .bdg{top:0;left:auto;right:-2px}
+.glist button[data-gedit]{margin-left:auto}.glist button[data-gedit]+button{margin-left:0}

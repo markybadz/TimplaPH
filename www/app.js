@@ -2,7 +2,7 @@
 /* ---------- state ---------- */
 const CATS = [
   ['all', 'All dishes'], ['meat', 'Pork & Beef'], ['poultry', 'Chicken'], ['seafood', 'Seafood'], ['soups', 'Soups'],
-  ['vegetables', 'Gulay'], ['rice-noodles', 'Rice & Pancit'], ['appetizers', 'Merienda & Pica-pica'], ['desserts', 'Desserts & Drinks'], ['basics', 'Sawsawan & Basics']];
+  ['vegetables', 'Gulay'], ['rice-noodles', 'Rice & Pancit'], ['appetizers', 'Merienda & Pica-pica'], ['desserts', 'Desserts & Drinks'], ['basics', 'Sawsawan & Basics'], ['mine', 'My recipes']];
 const MEALS = [['breakfast', 'Almusal'], ['lunch', 'Tanghalian'], ['dinner', 'Hapunan'], ['merienda', 'Merienda'], ['pulutan', 'Pulutan'], ['party', 'Handaan'], ['holiday', 'Pasko & Fiesta'], ['drinks', 'Drinks'], ['side', 'Sawsawan & sides']];
 /* native plugins (Capacitor); all are optional so the web preview still works */
 const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform()), PLATFORM = (CAP && CAP.getPlatform && CAP.getPlatform()) || 'web';
@@ -14,7 +14,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('tp-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v, fromCloud) { try { localStorage.setItem('tp-' + k, JSON.stringify(v)); if (!fromCloud && SYNC_KEYS.includes(k)) touched(k); return true; } catch { return false; } }
+  set(k, v, fromCloud) { try { localStorage.setItem('tp-' + k, JSON.stringify(v)); if (k === 'grocery') updBadge(); if (!fromCloud && SYNC_KEYS.includes(k)) touched(k); return true; } catch { return false; } }
 };
 /* things that follow you between phones when you sign in (photos stay on the phone) */
 const SYNC_KEYS = ['favs', 'grocery', 'checks', 'done'];
@@ -30,6 +30,11 @@ function loadState() {
 loadState();
 const saveTicks = () => { const o = m => Object.fromEntries(Object.entries(m).filter(([, v]) => v.size).map(([k, v]) => [k, [...v]])); store.set('checks', o(S.checks)); store.set('done', o(S.done)); };
 const view = $('#view');
+{ const th = store.get('theme', ''); if (th) document.documentElement.dataset.theme = th; }
+function updBadge() {
+  const n = store.get('grocery', []).filter(x => !x.done).length;
+  document.querySelectorAll('[data-nav="grocery"]').forEach(a => { let b = a.querySelector('.bdg'); if (n) { if (!b) { b = document.createElement('i'); b.className = 'bdg'; a.append(b); } b.textContent = n > 99 ? '99+' : n; } else b?.remove(); });
+}
 
 /* ---------- helpers ---------- */
 const total = r => (r.prep || 0) + (r.cook || 0);
@@ -132,6 +137,7 @@ function card(r, extra) {
 }
 const CAT_PICK = { all: 'kare-kare', meat: 'lechon-kawali', poultry: 'chicken-adobo', seafood: 'daing-na-bangus', soups: 'sinigang-na-baboy', vegetables: 'pinakbet', 'rice-noodles': 'pancit-luglug', appetizers: 'lumpiang-shanghai', desserts: 'halo-halo', basics: 'achara' };
 function catImg(k) {
+  if (k === 'mine') return '<span class="catart emoji" aria-hidden="true">📒</span>';
   const want = CAT_PICK[k], r = (PH[want] && byId[want]) || R.find(x => (k === 'all' || x.cat === k) && PH[x.id]);
   return r ? `<img class="catart" src="${esc(dishSrc(r.id))}" alt="" loading="lazy" style="object-fit:cover">` : (k === 'all' ? dishArt({ id: 'all', cat: 'poultry', art: 'plate', color: '#5a3a22', name: 'all' }, 'catart') : catArt(k));
 }
@@ -144,8 +150,8 @@ function home() {
     <h1>Lutong-bahay, <em>made easy.</em></h1>
     <p>${R.length} Filipino recipes, from adobo to halo-halo, with step timers, servings you can scale and tips from a very hungry home cook.</p>
     <form class="search" id="sf" role="search"><input id="q" type="search" placeholder="Search adobo, sinigang, ube…" value="${esc(S.q)}" aria-label="Search recipes"><button>Hanapin</button></form>
-    <div class="heroacts"><a class="btn" href="#fridge">What's in my fridge?</a><a class="btn" href="#budget">Target budget</a><button class="btn" data-shuffle>Surprise me</button></div>
-    <div class="stats"><span>${R.filter(r => !r.src.length).length} from the cookbook</span><span>${R.filter(r => r.src.length).length} web picks</span><span>${S.favs.size} saved</span></div>
+    <div class="heroacts"><a class="btn" href="#fridge">What's in my fridge?</a><a class="btn" href="#budget">Target budget</a><a class="btn" href="#wheel">🎡 Spin the wheel</a><a class="btn" href="#addrecipe">+ Add my recipe</a><button class="btn" data-shuffle>Surprise me</button></div>
+    <div class="stats"><span>${R.filter(r => !r.src.length && !r.mine).length} from the cookbook</span><span>${R.filter(r => r.src.length).length} web picks</span><span>${S.favs.size} saved</span></div>
   </div><a class="heroart" href="#r-${pick.id}">${imgOf(pick)}<span>Ulam of the day: ${esc(pick.name)}</span></a></section>
   <section class="band">
     <div class="cats">${CATS.map(([k, l]) => `<button class="cat ${S.cat === k ? 'on' : ''}" data-cat="${k}" aria-pressed="${S.cat === k}">${catImg(k)}${esc(l)}</button>`).join('')}</div>
@@ -180,7 +186,7 @@ function recipe(id) {
     <a class="pill back" href="#home" aria-label="Back to recipes">← Recipes</a>
     <div class="rtools"><label class="pill" for="ph">${photo(id) ? 'Change photo' : 'Add your photo'}</label><input id="ph" type="file" accept="image/*" hidden>
       ${photo(id) ? '<button class="pill" data-rmphoto>Remove photo</button>' : ''}
-      <button class="pill" data-plan="${id}">Plan</button>
+      ${r.mine ? `<a class="pill" href="#edit-${id}">Edit</a>` : ''}<button class="pill" data-plan="${id}">Plan</button>
       <button class="pill" data-coll="${id}">Collect</button>
       <button class="pill ${S.favs.has(id) ? 'on' : ''}" data-fav="${id}">${S.favs.has(id) ? 'Saved' : 'Save'}</button></div></div>
   <div class="rhead"><div class="rcard">
@@ -199,7 +205,7 @@ function recipe(id) {
       <div class="notes"><h3>Video link</h3><input id="vid" type="url" inputmode="url" placeholder="Paste a YouTube, TikTok or Facebook link" value="${esc(store.get('videos', {})[id] || '')}" aria-label="Video link for ${esc(r.name)}">${store.get('videos', {})[id] ? `<a class="btn alt" href="${esc(store.get('videos', {})[id])}" target="_blank" rel="noopener">▶ Watch video</a>` : ''}</div>
       ${r.tip ? `<div class="tip"><b>Kitchen tip</b><br>${esc(r.tip)}</div>` : ''}
       ${r.pairs.length ? `<h3 style="margin-top:18px">Goes well with</h3><div class="pairs">${r.pairs.map(p => `<a class="chip" href="#r-${p}">${esc(byId[p].name)}</a>`).join('')}</div>` : ''}
-      <p class="credit">${r.src.length ? 'Recipe researched from: ' + r.src.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(', ') + '. Method rewritten in our own words.' : 'Ingredients adapted from <i>The Filipino Cookbook</i> by Miki Garcia (Tuttle Publishing). Method, intro and tips written in our own words.'}</p>
+      <p class="credit">${r.mine ? 'Added by you.' : r.src.length ? 'Recipe researched from: ' + r.src.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(', ') + '. Method rewritten in our own words.' : 'Ingredients adapted from <i>The Filipino Cookbook</i> by Miki Garcia (Tuttle Publishing). Method, intro and tips written in our own words.'}</p>
       ${photoCredit(r)}
       ${TIPS ? `<a class="tipcta" href="#support">${cupSvg()}<span><b>Masarap ba?</b>If this hit the spot, buy the dev a coffee.</span></a>` : ''}
     </section></div>`;
@@ -214,6 +220,92 @@ function dietTags(r) {
 }
 function cupSvg() { return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#f4b41a"/><path d="M12 18h20v9a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="#fff"/><path d="M32 21h3a3.5 3.5 0 0 1 0 7h-3" stroke="#fff" stroke-width="3" fill="none"/><path d="M18 9c0 3 3 3 3 6M24 9c0 3 3 3 3 6" stroke="#7a3b1e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`; }
 
+
+/* ---------- my own recipes ---------- */
+const mineRecipes = () => store.get('mine', []).filter(x => x && okId(x.id) && Array.isArray(x.ing) && Array.isArray(x.steps));
+const clean = t => String(t || '').replace(/\r/g, '');
+const lines = t => clean(t).split(/\n+/).map(x => x.replace(/^\s*(?:[-•*–]|\d+[.)])\s+/, '').trim()).filter(Boolean);
+/* turn pasted text (title, Ingredients, Steps/Method) into recipe fields */
+function parseRecipeText(text) {
+  const all = clean(text).split('\n').map(x => x.trim()).filter(Boolean), out = { name: '', ing: [], steps: [], serves: 0, prep: 0, cook: 0 };
+  const hIng = /^(ingredients?|sangkap|ingredients? list|what you need)\s*:?$/i, hStep = /^(steps?|method|directions?|instructions?|procedure|paraan(?: ng pagluluto)?|preparation)\s*:?$/i;
+  let mode = '', loose = [];
+  all.forEach((l, i) => {
+    let m;
+    if (hIng.test(l)) { mode = 'ing'; return; } if (hStep.test(l)) { mode = 'step'; return; }
+    if ((m = l.match(/serv(?:es|ings?)\s*:?\s*(\d+)/i))) out.serves = out.serves || +m[1];
+    if ((m = l.match(/prep\w*\s*(?:time)?\s*:?\s*(\d+)\s*min/i))) out.prep = +m[1];
+    if ((m = l.match(/cook\w*\s*(?:time)?\s*:?\s*(\d+)\s*min/i))) out.cook = +m[1];
+    if (/^(serv|prep\w*\s*time|cook\w*\s*time)/i.test(l)) return;
+    if (!out.name && i === 0 && !mode) { out.name = l.replace(/^#+\s*/, '').slice(0, 80); return; }
+    const t = l.replace(/^\s*(?:[-•*–]|\d+[.)])\s+/, '');
+    if (mode === 'ing') out.ing.push(t); else if (mode === 'step') out.steps.push(t); else loose.push(t);
+  });
+  if (!out.ing.length && !out.steps.length) { loose.forEach(t => (/^[\d½¼¾⅓]|\b(cups?|tbsp|tsp|kg|g|ml|cloves?|pcs?|pieces?)\b/i.test(t) && t.length < 70 ? out.ing : out.steps).push(t)); }
+  return out;
+}
+function recipeFromJson(o) {
+  const arr = Array.isArray(o) ? o : (o && Array.isArray(o.recipes) ? o.recipes : [o]), x = arr[0] || {};
+  const list = v => Array.isArray(v) ? v.map(a => typeof a === 'string' ? a : a && (a.text || a.name || '')).filter(Boolean) : lines(v);
+  return { name: String(x.name || x.title || '').slice(0, 80), ing: list(x.ingredients || x.ing), steps: list(x.instructions || x.steps || x.directions || x.method), serves: +(x.serves || x.servings || x.yield) || 0, prep: +x.prep || 0, cook: +x.cook || 0 };
+}
+function addRecipe(editId) {
+  const r = editId && store.get('mine', []).find(x => x.id === editId) || null;
+  view.innerHTML = `<div class="page"><h1>${r ? 'Edit my recipe' : 'Add my recipe'}</h1><p class="sub">Type it in, or paste the recipe text or pick a text file and tap Fill. Recipes you add stay on this phone.</p>
+  <details class="paste" ${r ? '' : 'open'}><summary>📋 Paste text or import a file</summary><textarea id="rpaste" rows="6" placeholder="Title&#10;Ingredients&#10;1 kg pork&#10;...&#10;Method&#10;Boil the pork..." aria-label="Recipe text"></textarea>
+   <div class="row"><button class="btn alt" type="button" data-rfill>Fill the form from this text</button><label class="btn alt" for="rfile">Choose a file</label><input id="rfile" type="file" accept=".txt,.md,.html,.htm,.json,text/plain,text/html,application/json" hidden></div><small class="sub">TXT, MD, HTML and JSON files work. Reading PDFs and photos needs text recognition, which isn't built in.</small></details>
+  <form class="linkform" data-recipeform="${r ? r.id : ''}"><input name="name" type="text" placeholder="Recipe name" required maxlength="80" value="${esc(r ? r.name : '')}" aria-label="Recipe name">
+   <div class="row" style="margin:0"><label class="mini">Serves<input name="serves" type="number" min="1" inputmode="numeric" value="${r ? r.serves : 4}"></label><label class="mini">Prep (min)<input name="prep" type="number" min="0" inputmode="numeric" value="${r ? r.prep : 10}"></label><label class="mini">Cook (min)<input name="cook" type="number" min="0" inputmode="numeric" value="${r ? r.cook : 20}"></label></div>
+   <textarea name="ing" rows="7" placeholder="Ingredients, one per line&#10;1 kg pork belly&#10;3 cloves garlic" aria-label="Ingredients">${esc(r ? r.ing.join('\n') : '')}</textarea>
+   <textarea name="steps" rows="7" placeholder="Steps, one per line" aria-label="Steps">${esc(r ? r.steps.join('\n') : '')}</textarea>
+   <textarea name="tip" rows="2" placeholder="Tip or note (optional)" aria-label="Tip">${esc(r ? r.tip : '')}</textarea>
+   <div class="row"><button class="btn">Save recipe</button>${r ? `<button class="btn danger" type="button" data-rdel="${r.id}">Delete</button>` : ''}<a class="btn alt" href="#${r ? 'r-' + r.id : 'home'}">Cancel</a></div></form></div>`;
+}
+function fillForm(o) {
+  const f = $('[data-recipeform]'); if (!f) return;
+  if (o.name) f.elements.name.value = o.name; if (o.serves) f.elements.serves.value = o.serves; if (o.prep) f.elements.prep.value = o.prep; if (o.cook) f.elements.cook.value = o.cook;
+  if (o.ing.length) f.elements.ing.value = o.ing.join('\n'); if (o.steps.length) f.elements.steps.value = o.steps.join('\n');
+  toast(o.ing.length || o.steps.length ? 'Filled. Check it, then save' : 'Could not find ingredients or steps in that text');
+}
+function saveMine(f) {
+  const els = f.elements, id = f.dataset.recipeform || 'my-' + Date.now().toString(36), list = store.get('mine', []), ing = lines(els.ing.value), steps = lines(els.steps.value);
+  if (!ing.length || !steps.length) { toast('Add at least one ingredient and one step'); return; }
+  const serves = Math.max(1, +els.serves.value || 4), rec = { id, mine: true, name: els.name.value.trim(), local: '', cat: 'mine', meals: [], serves, servesText: String(serves), prep: Math.max(0, +els.prep.value || 0), cook: Math.max(0, +els.cook.value || 0), intro: 'My own recipe.', ing, steps, tip: els.tip.value.trim(), pairs: [], src: [], art: 'plate', color: '#c8742a', region: '', wait: '' };
+  const i = list.findIndex(x => x.id === id); i >= 0 ? list[i] = rec : list.unshift(rec); store.set('mine', list); useMenu(MENU); toast('Recipe saved'); location.hash = '#r-' + id;
+}
+
+/* ---------- recipe wheel ---------- */
+const WHEEL_SRC = [['all', 'All dishes'], ['favs', '♥ Saved'], ['vegan', 'Vegan'], ['vegetarian', 'Vegetarian'], ['meat', 'Meat dishes'], ['seafood', 'Seafood dishes'], ['quick', 'Under 30 minutes'], ['cheap', 'Under ₱300'], ['mine', 'My recipes']];
+function wheelPool(src) {
+  const base = R.filter(r => r.cat !== 'basics'), colls = store.get('colls', {});
+  if (src === 'favs') return R.filter(r => S.favs.has(r.id)); if (src === 'mine') return R.filter(r => r.mine);
+  if (src.startsWith('c:')) return (colls[src.slice(2)] || []).map(i => byId[i]).filter(Boolean);
+  if (['vegan', 'vegetarian', 'meat', 'seafood'].includes(src)) return base.filter(r => dietOf(r).has(src));
+  if (src === 'quick') return base.filter(r => total(r) <= 30 && !r.wait); if (src === 'cheap') return base.filter(r => estCost(r) <= 300);
+  return base;
+}
+function wheel() {
+  const src = S.wsrc || 'all', colls = Object.keys(store.get('colls', {})), n = wheelPool(src).length;
+  view.innerHTML = `<div class="page"><h1>Ano ang ulam?</h1><p class="sub">Can't decide? Pick a group and spin the wheel.</p>
+  <select id="wsrc" aria-label="What to spin">${WHEEL_SRC.map(([k, l]) => `<option value="${k}" ${src === k ? 'selected' : ''}>${l}</option>`).join('')}${colls.map(c => `<option value="c:${esc(c)}" ${src === 'c:' + c ? 'selected' : ''}>Collection: ${esc(c)}</option>`).join('')}</select>
+  <div class="wheelbox"><div class="wptr">▼</div><svg id="wheel" viewBox="-160 -160 320 320" aria-hidden="true"><g id="wg">${wheelSlices([])}</g><circle r="150" fill="none" stroke="#1d5c38" stroke-width="6"/></svg><button class="spin" data-spin ${n ? '' : 'disabled'}>Spin</button></div>
+  <p class="sub" style="text-align:center">${n} dish${n === 1 ? '' : 'es'} in this group</p><div id="wres" aria-live="polite"></div></div>`;
+}
+function wheelSlices(arr) {
+  const n = arr.length || 12, step = 360 / n, Rr = 150, pal = ['#1d5c38', '#f4b41a', '#6b3fa0', '#d8442a'], pt = a => [Rr * Math.sin(a * Math.PI / 180), -Rr * Math.cos(a * Math.PI / 180)];
+  return [...Array(n)].map((_, i) => { const [x0, y0] = pt(i * step), [x1, y1] = pt((i + 1) * step), c = pal[i % pal.length], nm = arr[i] ? (arr[i].name.length > 15 ? arr[i].name.slice(0, 14) + '…' : arr[i].name) : '';
+    return `<path d="M0 0L${x0.toFixed(1)} ${y0.toFixed(1)}A${Rr} ${Rr} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${c}" stroke="#fff" stroke-width="1.5"/><text transform="rotate(${(i + .5) * step - 90}) translate(34 0)" font-size="10.5" font-weight="800" fill="${c === '#f4b41a' ? '#2a1e00' : '#fff'}" dominant-baseline="middle">${esc(nm)}</text>`; }).join('');
+}
+let spinning = false;
+function spin() {
+  if (spinning) return; const pool = wheelPool(S.wsrc || 'all'); if (!pool.length) { toast('Nothing in this group yet'); return; }
+  const shuf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]), win = pool[Math.floor(Math.random() * pool.length)];
+  const arr = shuf([win, ...shuf(pool.filter(r => r !== win)).slice(0, Math.min(11, pool.length - 1))]), idx = arr.indexOf(win), step = 360 / arr.length, g = $('#wg'); if (!g) return;
+  g.style.transition = 'none'; g.style.transform = 'rotate(0deg)'; g.innerHTML = wheelSlices(arr); void g.getBoundingClientRect();
+  spinning = true; $('#wres').innerHTML = ''; g.style.transition = 'transform 4s cubic-bezier(.12,.7,.2,1)'; g.style.transform = `rotate(${360 * 5 - (idx * step + step / 2)}deg)`;
+  setTimeout(() => { spinning = false; const out = $('#wres'); if (!out) return;
+    out.innerHTML = `<div class="tcard wres"><small class="sub">Tonight's ulam</small><h2>${esc(win.name)}</h2><p>${mins(total(win))} · ~₱${estCost(win)}</p><div class="row" style="justify-content:center"><a class="btn" href="#r-${win.id}">Open recipe</a><button class="btn alt" data-plan="${win.id}">Plan it</button><button class="btn alt" data-spin>Spin again</button></div></div>`; }, 4200);
+}
 
 /* ---------- fridge matcher ---------- */
 const PANTRY = [
@@ -338,7 +430,7 @@ function today() {
   <section class="tcard"><a class="thead" href="#grocery"><h2>🛍️ Grocery list</h2><span>${g.length} to buy ›</span></a>
    <form class="qadd" data-qadd="grocery"><input name="t" type="text" placeholder="Add to list, e.g. 1 kg bigas" aria-label="Add to grocery list" autocomplete="off"><button class="plus" aria-label="Add">+</button></form></section>
   ${soon.length ? `<section class="tcard"><a class="thead" href="#pantry"><h2>⚠️ Use soon</h2><span>${pantryItems().length} in pantry ›</span></a>${soon.slice(0, 4).map(x => `<p class="soon"><b>${esc(x.n)}</b> · ${x.days < 0 ? 'expired' : x.days === 0 ? 'expires today' : x.days === 1 ? 'expires tomorrow' : 'expires in ' + x.days + ' days'}</p>`).join('')}<a class="btn alt" href="#fridge">What can I cook with it?</a></section>` : ''}
-  <section class="tcard quick"><a href="#fridge">🧊 What's in my fridge?</a><a href="#budget">💰 Target budget</a><a href="#favorites">♥ Saved</a><a href="#links">🔗 My links</a><a href="#about">ℹ️ About</a>${TIPS ? '<a href="#support">☕ Tip the dev</a>' : ''}</section></div>`;
+  <section class="tcard quick"><a href="#fridge">🧊 What's in my fridge?</a><a href="#budget">💰 Target budget</a><a href="#wheel">🎡 Spin the wheel</a><a href="#addrecipe">＋ Add my recipe</a><a href="#favorites">♥ Saved</a><a href="#links">🔗 My links</a><a href="#about">ℹ️ About</a>${TIPS ? '<a href="#support">☕ Tip the dev</a>' : ''}</section></div>`;
 }
 
 /* ---------- Planner ---------- */
@@ -437,7 +529,7 @@ function grocery() {
   <form class="qadd" data-qadd="grocery"><input name="t" type="text" placeholder="Add items, e.g. 1 kg bigas" aria-label="Add an item" autocomplete="off"><button class="plus" aria-label="Add">+</button></form>
   <details class="paste"><summary>📋 Paste a list</summary><form data-qpaste><textarea name="t" rows="4" placeholder="One item per line, e.g.&#10;1 kg bigas&#10;6 itlog&#10;toyo" aria-label="Paste a shopping list"></textarea><button class="btn">Add all</button></form></details>
   <div class="chips"><button class="chip ${tab === 'pending' ? 'on' : ''}" data-gtab="pending">To buy ${g.length - n}</button><button class="chip ${tab === 'bought' ? 'on' : ''}" data-gtab="bought">Bought ${n}</button></div>
-  ${g.length ? (groups.length ? '' : `<div class="empty">${tab === 'bought' ? 'Nothing ticked off yet.' : 'Everything is bought. Sarap!'}</div>`) + groups.map(([sec, l]) => `<section class="gsec"><div class="gh"><span>${sec[1]}</span><b>${sec[2]}</b><i>${l.filter(x => !x.done).length}</i></div><ul class="glist">${l.map(it => `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${it.i}" ${it.done ? 'checked' : ''} id="g${it.i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${it.i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gdel="${it.i}" aria-label="Remove">×</button></li>`).join('')}</ul></section>`).join('') + `<div class="row"><button class="btn" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
+  ${g.length ? (groups.length ? '' : `<div class="empty">${tab === 'bought' ? 'Nothing ticked off yet.' : 'Everything is bought. Sarap!'}</div>`) + groups.map(([sec, l]) => `<section class="gsec"><div class="gh"><span>${sec[1]}</span><b>${sec[2]}</b><i>${l.filter(x => !x.done).length}</i></div><ul class="glist">${l.map(it => S.gedit === it.i ? `<li><form class="qadd" data-gedit-form="${it.i}" style="margin:0;flex:1"><input name="t" type="text" value="${esc(it.t)}" aria-label="Edit item" autocomplete="off"><button class="plus" aria-label="Save">✓</button></form></li>` : `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${it.i}" ${it.done ? 'checked' : ''} id="g${it.i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${it.i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gedit="${it.i}" aria-label="Edit ${esc(it.t)}">✎</button><button data-gdel="${it.i}" aria-label="Remove">×</button></li>`).join('')}</ul></section>`).join('') + `<div class="row"><button class="btn" data-gshare>Share list</button><button class="btn alt" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
    `<div class="empty"><h2>Empty basket</h2>Type an item above, open a recipe and tap “Add to grocery list”, or build a list from your <a href="#planner">meal planner</a>.</div>`}</div>`;
 }
 function support() {
@@ -454,10 +546,11 @@ function about() {
   view.innerHTML = `<div class="page"><h1>About TimplaPH</h1>
   <p><b>Timpla</b> means the mix, the seasoning, the way each family adjusts a dish to taste. This app is a pocket kusina of ${R.length} Filipino recipes with scalable servings, ingredient checklists, built-in timers and a hands-free cook mode.</p>
   <h2 style="margin-top:18px">Sources and credits</h2>
-  <ul class="ol"><li>${R.filter(r => !r.src.length).length} recipes (the book's main dishes plus their sawsawan and side recipes, each listed on its own) are adapted from the ingredient lists in <i>The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends</i> by Miki Garcia (Tuttle Publishing). Buy the book for the full original text and photography.</li>
+  <ul class="ol"><li>${R.filter(r => !r.src.length && !r.mine).length} recipes (the book's main dishes plus their sawsawan and side recipes, each listed on its own) are adapted from the ingredient lists in <i>The Filipino Cookbook: 85 Homestyle Recipes to Delight Your Family and Friends</i> by Miki Garcia (Tuttle Publishing). Buy the book for the full original text and photography.</li>
   <li>${R.filter(r => r.src.length).length} extra dishes (marked “Web pick”) were researched from Filipino food sites and references such as Panlasang Pinoy, Kawaling Pinoy, Foxy Folksy and Wikipedia; each recipe links its sources.</li>
   <li>All intros, methods and tips are written in our own words.</li>
   <li>${Object.values(PH).filter(c => !c.own).length} dish photos are freely licensed images from Wikimedia Commons and Openverse (CC0, public domain, CC BY or CC BY-SA); each recipe credits its photographer and license. Photos show the dish in general and may differ from the recipe. You can add your own photo to any recipe.</li></ul>
+  <h2 style="margin-top:18px">Look</h2><div class="chips">${[['', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button class="chip ${store.get('theme', '') === k ? 'on' : ''}" data-theme="${k}">${l}</button>`).join('')}</div>
   <h2 style="margin-top:18px">Fresh from the kusina</h2><p>New dishes and photos arrive on their own when you're online, no app update needed. Menu last updated ${esc(menuDate())}.</p>
   <div class="row"><button class="btn alt" data-menucheck>Check for new recipes</button></div>
   <h2 style="margin-top:18px">Your data</h2><p>${SYNC ? (USER ? `Signed in as ${esc(USER.email || 'your account')}. Your saved recipes, grocery list and cooking progress sync between your phones. Your own photos stay on this phone.` : 'Saved recipes, grocery list and photos stay on this phone. Sign in if you want to back them up and sync them to your other phones. It is optional.') : 'Saved recipes, grocery list and photos stay on this device only.'} Read the full <a href="privacy.html">privacy policy</a>.</p>
@@ -514,7 +607,7 @@ function beep() {
   try { navigator.vibrate?.([300, 150, 300]); } catch {}
 }
 /* timers are saved and also scheduled as phone notifications, so they still go off when the screen is locked */
-const saveTimers = () => store.set('timers', T.map(({ id, end, label, nid }) => ({ id, end, label, nid })));
+const saveTimers = () => store.set('timers', T.map(({ id, end, label, nid, total, paused, left }) => ({ id, end, label, nid, total, paused, left })));
 let notifAsked = false;
 async function notify(t) {
   if (!Notif) return;
@@ -528,17 +621,17 @@ async function notify(t) {
 const unnotify = t => { try { Notif?.cancel({ notifications: [{ id: t.nid }] }).catch(() => {}); } catch {} };
 function addTimer(sec, label) {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch {}
-  const t = { id: Date.now() + Math.random(), nid: Math.floor(Math.random() * 2e9) + 1, end: Date.now() + sec * 1000, label, rang: false };
+  const t = { id: Date.now() + Math.random(), nid: Math.floor(Math.random() * 2e9) + 1, end: Date.now() + sec * 1000, label, rang: false, total: sec, paused: false, left: sec };
   T.push(t); saveTimers(); notify(t); drawTimers(); toast(`Timer set: ${mins(sec / 60)}`);
 }
 /* bring back timers from the last session; drop ones that finished more than 10 minutes ago */
-store.get('timers', []).forEach(t => { if (t.end > Date.now() - 600000) T.push({ ...t, rang: t.end <= Date.now() }); });
+store.get('timers', []).forEach(t => { if (t.paused || t.end > Date.now() - 600000) T.push({ ...t, total: t.total || 60, rang: !t.paused && t.end <= Date.now() }); });
 function drawTimers() {
   const now = Date.now();
-  $('#timers').innerHTML = T.map(t => { const left = Math.max(0, Math.round((t.end - now) / 1000)); const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
-    return `<div class="timer ${left === 0 ? 'ring' : ''}"><div><time>${left === 0 ? 'Done!' : mm + ':' + ss}</time><small>${esc(t.label)}</small></div>${left ? `<button data-tadd="${t.id}" aria-label="Add one minute">+1</button>` : ''}<button data-tdel="${t.id}" aria-label="Dismiss timer">×</button></div>`; }).join('');
+  $('#timers').innerHTML = T.map(t => { const left = t.paused ? t.left : Math.max(0, Math.round((t.end - now) / 1000)); const mm = String(Math.floor(left / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0'), pct = t.total ? Math.max(0, Math.min(100, left / t.total * 100)) : 0;
+    return `<div class="timer ${left === 0 ? 'ring' : ''}"><div><time>${left === 0 ? 'Done!' : mm + ':' + ss}${t.paused ? ' ⏸' : ''}</time><small>${esc(t.label)}</small><span class="tbar"><i style="width:${pct}%"></i></span></div>${left ? `<button data-tpause="${t.id}" aria-label="${t.paused ? 'Resume' : 'Pause'} timer">${t.paused ? '▶' : '⏸'}</button><button data-tadd="${t.id}" aria-label="Add one minute">+1</button>` : ''}<button data-treset="${t.id}" aria-label="Restart timer">↺</button><button data-tdel="${t.id}" aria-label="Dismiss timer">×</button></div>`; }).join('');
 }
-setInterval(() => { if (!T.length) return; const now = Date.now(); T.forEach(t => { if (!t.rang && t.end <= now) { t.rang = true; beep(); } else if (t.rang && (now - t.end) % 4000 < 500) beep(); }); drawTimers(); }, 500);
+setInterval(() => { if (!T.length) return; const now = Date.now(); T.forEach(t => { if (t.paused) return; if (!t.rang && t.end <= now) { t.rang = true; beep(); } else if (t.rang && (now - t.end) % 4000 < 500) beep(); }); drawTimers(); }, 500);
 
 /* ---------- photos ---------- */
 function savePhoto(id, file) {
@@ -560,6 +653,9 @@ document.addEventListener('click', e => {
   const st = !e.target.closest('button,a') && e.target.closest('.steps [data-step]'); if (st) return toggleStep(st);
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
   if (location.hash === '#account' && t.tagName === 'BUTTON') { e.preventDefault(); accountClick(d, t); return; }
+  if (d.spin != null) { spin(); return; }
+  if (d.rfill != null) { const v = $('#rpaste').value; if (v.trim()) fillForm(parseRecipeText(v)); else toast('Paste some recipe text first'); return; }
+  if (d.rdel) { const l = store.get('mine', []).filter(x => x.id !== d.rdel); store.set('mine', l); useMenu(MENU); toast('Recipe deleted'); location.hash = '#home'; return; }
   if (d.cookrec) { location.hash = '#r-' + d.cookrec; setTimeout(() => cookMode(d.cookrec), 60); return; }
   if (d.plan) { SHEET = { id: d.plan, day: dkey(new Date()), slot: defaultSlot(byId[d.plan]) }; sheet(); return; }
   if (d.pickday) { SHEET = { day: d.pickday, slot: 'dinner' }; sheet(); return; }
@@ -582,6 +678,9 @@ document.addEventListener('click', e => {
   if (d.ctoggle != null) { const c = store.get('colls', {}), a = c[d.ctoggle] || (c[d.ctoggle] = []), id = SHEET.coll, i = a.indexOf(id); i >= 0 ? a.splice(i, 1) : a.push(id); store.set('colls', c); sheet(); return; }
   if (d.linkdel) { const l = store.get('links', []); l.splice(+d.linkdel, 1); store.set('links', l); linksView(); return; }
   if (d.linkgro) { const x = store.get('links', [])[+d.linkgro]; let n = 0; x.n.split(/\n+/).map(v => v.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean).forEach(v => addTyped(v, x.t) && n++); toast(`Added ${n} item${n === 1 ? '' : 's'} to your grocery list`); return; }
+  if (d.theme != null) { store.set('theme', d.theme); d.theme ? document.documentElement.dataset.theme = d.theme : delete document.documentElement.dataset.theme; about(); return; }
+  if (d.gedit != null) { S.gedit = +d.gedit; grocery(); return; }
+  if (d.gshare != null) { const txt = store.get('grocery', []).filter(x => !x.done).map(x => '• ' + x.t).join('\n'); if (navigator.share) navigator.share({ title: 'Grocery list', text: txt }).catch(() => {}); else navigator.clipboard?.writeText(txt).then(() => toast('List copied'), () => toast('Sharing is not available here')); return; }
   if (d.gtab) { S.gtab = d.gtab; grocery(); return; }
   if (d.shuffle != null) { shuffle(); return; }
   if (d.pantry) { const f = new Set(store.get('fridge', [])); f.has(d.pantry) ? f.delete(d.pantry) : f.add(d.pantry); store.set('fridge', [...f]); t.classList.toggle('on', f.has(d.pantry)); t.setAttribute('aria-pressed', f.has(d.pantry)); fridgeResults(); return; }
@@ -598,7 +697,9 @@ document.addEventListener('click', e => {
   if (d.sc) { const steps = [.5, 1, 1.5, 2, 3, 4], cur = S.scale[id] || 1; const i = steps.indexOf(cur) + +d.sc; if (i >= 0 && i < steps.length) { S.scale[id] = steps[i]; route(); } }
   if (d.timer) addTimer(+d.timer, d.label);
   if (d.tdel) { const i = T.findIndex(x => String(x.id) === d.tdel); if (i >= 0) { unnotify(T[i]); T.splice(i, 1); } saveTimers(); drawTimers(); }
-  if (d.tadd) { const x = T.find(x => String(x.id) === d.tadd); if (x) { x.end += 60000; unnotify(x); notify(x); saveTimers(); } drawTimers(); }
+  if (d.tadd) { const x = T.find(x => String(x.id) === d.tadd); if (x) { if (x.paused) x.left += 60; else { x.end += 60000; unnotify(x); notify(x); } x.total += 60; saveTimers(); } drawTimers(); }
+  if (d.tpause) { const x = T.find(x => String(x.id) === d.tpause); if (x) { if (x.paused) { x.end = Date.now() + x.left * 1000; x.paused = false; notify(x); } else { x.left = Math.max(0, Math.round((x.end - Date.now()) / 1000)); x.paused = true; unnotify(x); } saveTimers(); drawTimers(); } return; }
+  if (d.treset) { const x = T.find(x => String(x.id) === d.treset); if (x) { unnotify(x); x.end = Date.now() + x.total * 1000; x.left = x.total; x.paused = false; x.rang = false; notify(x); saveTimers(); drawTimers(); } return; }
   if (d.speak != null) { if (SPEAKING) { stopSpeak(); t.textContent = '🔊 Read aloud'; } else { const c = $('.cook'); speak(byId[c.dataset.id].steps[+d.speak]); t.textContent = '🔊 Stop reading'; } return; }
   if (d.cook != null) cookMode(id);
   if (d.cookclose != null) closeCook();
@@ -618,6 +719,8 @@ document.addEventListener('change', e => {
   if (t.dataset.g) { const g = store.get('grocery', []); g[+t.dataset.g].done = t.checked; store.set('grocery', g); t.closest('li').classList.toggle('done', t.checked); }
   if (t.id === 'sort') { S.sort = t.value; renderGrid(); }
   if (t.id === 'ph' && t.files[0]) savePhoto(id, t.files[0]);
+  if (t.id === 'wsrc') { S.wsrc = t.value; wheel(); }
+  if (t.id === 'rfile' && t.files[0]) { const fr = new FileReader(), f = t.files[0]; fr.onload = () => { let txt = String(fr.result || '').slice(0, 200000); let o; try { if (/\.json$/i.test(f.name)) o = recipeFromJson(JSON.parse(txt)); else { if (/\.html?$/i.test(f.name)) txt = txt.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<\/?(br|p|li|h\d|div|tr)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'); o = parseRecipeText(txt); $('#rpaste').value = txt.slice(0, 20000); } } catch { toast('Could not read that file'); return; } fillForm(o); }; fr.onerror = () => toast('Could not read that file'); fr.readAsText(f); }
 });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -629,6 +732,10 @@ document.addEventListener('input', e => {
   if (t.id === 'note') { const n = store.get('notes', {}), id = location.hash.slice(3); t.value.trim() ? n[id] = t.value : delete n[id]; store.set('notes', n); }
 });
 document.addEventListener('submit', e => {
+  const rf = e.target.closest('[data-recipeform]');
+  if (rf) { e.preventDefault(); saveMine(rf); return; }
+  const ge = e.target.closest('[data-gedit-form]');
+  if (ge) { e.preventDefault(); const g = store.get('grocery', []), i = +ge.dataset.geditForm, v = ge.elements.t.value.trim(); if (g[i] && v) { g[i].t = v; store.set('grocery', g); } S.gedit = -1; grocery(); return; }
   const pf = e.target.closest('[data-qpaste]');
   if (pf) { e.preventDefault(); const lines = pf.elements.t.value.split(/\n+/).map(x => x.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean); let n = 0; lines.forEach(l => { if (addTyped(l, 'Pasted list')) n++; }); toast(n ? `Added ${n} item${n > 1 ? 's' : ''}` : 'Nothing to add'); grocery(); return; }
   const lf = e.target.closest('[data-linkform]');
@@ -703,7 +810,7 @@ async function savePhotosOffline() {
   } catch {}
 }
 function useMenu(m) {
-  MENU = m; R = m.recipes; PH = m.photos || {}; byId = {}; R.forEach(r => byId[r.id] = r); window.byIdG = byId;
+  MENU = m; R = m.recipes.concat(mineRecipes()); PH = m.photos || {}; byId = {}; R.forEach(r => byId[r.id] = r); window.byIdG = byId;
 }
 async function checkMenu(manual) {
   const last = store.get('menuChecked', 0);
@@ -857,6 +964,7 @@ function route() {
   const h = location.hash.slice(1) || 'today';
   if (!h.startsWith('r-')) closeCook();
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (h.startsWith('r-') ? 'home' : h)));
+  updBadge();
   if (h.startsWith('r-')) recipe(h.slice(2));
   else if (h === 'favorites') favorites();
   else if (h === 'grocery') grocery();
@@ -866,6 +974,9 @@ function route() {
   else if (h === 'home') home();
   else if (h === 'planner') planner();
   else if (h === 'links') linksView();
+  else if (h === 'wheel') wheel();
+  else if (h === 'addrecipe') addRecipe();
+  else if (h.startsWith('edit-')) addRecipe(h.slice(5));
   else if (h === 'pantry') pantryView();
   else if (h === 'fridge') fridge();
   else if (h === 'budget') budget();
