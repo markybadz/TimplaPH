@@ -21,7 +21,7 @@ const SYNC_KEYS = ['favs', 'grocery', 'checks', 'done'];
 /* change time per item; always later than the last synced one, even if phone clocks differ */
 function touched(k) { const m = store.get('mod', {}); m[k] = Math.max(Date.now(), (m[k] || 0) + 1); store.set('mod', m); schedulePush(); }
 let R = [], byId = {};
-const S = { cat: store.get('cat', 'all'), meal: '', quick: '', q: '', sort: 'az', favs: new Set(), scale: {}, checks: {}, done: {} };
+const S = { cat: store.get('cat', 'all'), meal: '', quick: '', q: '', sort: 'az', favs: new Set(), diet: '', scale: {}, checks: {}, done: {} };
 function loadState() {
   S.favs = new Set(store.get('favs', [])); S.checks = {}; S.done = {};
   for (const [k, v] of Object.entries(store.get('checks', {}))) S.checks[k] = new Set(v);
@@ -85,10 +85,35 @@ function durations(text) {
   return out;
 }
 
+
+/* ---------- diet types ----------
+   Worked out from the ingredient list and method (not hand-checked per dish), so the app says
+   "check labels" for store-bought sauces. Fish sauce, bagoong, oyster sauce, stock cubes, egg,
+   dairy, honey, lard and gelatin all count as animal ingredients. */
+const D_MEAT = /\b(pork|baboy|liempo|belly|ribs?|beef|baka|brisket|oxtail|tripe|shank|sirloin|chicken|manok|duck|itik|goat|kambing|lamb|ham|bacon|chorizo|longganisa|hotdogs?|sausages?|tocino|tapa|corned|bulalo|chicharr[oó]n|liver|atay|bones?|ground meat|bagnet|lechon|spam|blood|dugo|meat|steak|loin|ears|trotters|pata|tenderloin|giblets?|gizzards?)\b/;
+const D_FISH = /\b(fish|isda|bangus|milkfish|tilapia|galunggong|tuna|sardines?|dilis|anchov\w*|tuyo|daing|mackerel|salmon|shrimps?|prawns?|hipon|squid|pusit|crabs?|alimango|alimasag|mussels?|tahong|clams?|oysters?|scallops?|lobster|shellfish|fishballs?|kikiam|tinapa|dried fish|eel|hito|catfish|lapu-lapu|maya-maya|talaba)\b/;
+const D_SAUCE = /\b(patis|bagoong|alamang|fish sauce|shrimp paste|oyster sauce|worcestershire|anchovy)\b/;
+const D_HIDDEN = /\b(lard|manteca|gelatin|gelatine|rennet|suet)\b/;
+const D_DAIRY = /\b(eggs?|itlog|milk|gatas|cheese|keso|butter|cream|yogurt|ghee|honey|mayonnaise|mayo|condensed|evaporated|custard|leche flan|quick-melt|margarine)\b/;
+const D_STOCK = /\b(broth|stock|bouillon|knorr|magic sarap|sarap|consomm[eé])\b/;
+const D_OK = /coconut (milk|cream)|peanut butter|soy milk|almond milk|oat milk|vegetable (broth|stock)|vegetarian (broth|stock)|cream of tartar|cocoa butter|butter beans?|eggplant|plant-based/g;
+const dietCache = {};
+function dietOf(r) {
+  const key = r.id + '|' + r.ing.length + '|' + r.steps.length; if (dietCache[key]) return dietCache[key];
+  const text = norm(r.ing.join(' | ') + ' | ' + r.steps.join(' ')).replace(D_OK, ' ');
+  const meat = D_MEAT.test(text), fish = D_FISH.test(text), sauce = D_SAUCE.test(text), hidden = D_HIDDEN.test(text), dairy = D_DAIRY.test(text), stock = D_STOCK.test(text);
+  const t = new Set();
+  if (!meat && !fish && !sauce && !hidden && !stock) { t.add('vegetarian'); if (!dairy) t.add('vegan'); }
+  if (!meat && !hidden && !stock) t.add('pescatarian');
+  if (meat) t.add('meat'); if (fish) t.add('seafood');
+  return dietCache[key] = t;
+}
+const DIETS = [['vegan', 'Vegan'], ['vegetarian', 'Vegetarian (gulay lang)'], ['pescatarian', 'Pescatarian'], ['meat', 'Meat dishes'], ['seafood', 'Seafood dishes']];
+
 /* ---------- views ---------- */
 function filtered() {
   const q = norm(S.q.trim());
-  let list = R.filter(r => (S.cat === 'all' || r.cat === S.cat) && (!S.meal || r.meals.includes(S.meal)) &&
+  let list = R.filter(r => (S.cat === 'all' || r.cat === S.cat) && (!S.diet || dietOf(r).has(S.diet)) && (!S.meal || r.meals.includes(S.meal)) &&
     (!S.quick || (S.quick === 'quick' ? total(r) <= 30 && !r.wait : S.quick === 'spicy' ? r.spicy || /chil|sili|labuyo/i.test(r.ing.join(' ')) : r.src.length)) &&
     (!q || q.split(/\s+/).every(w => norm([r.name, r.local, r.region, r.intro, r.ing.join(' ')].join(' ')).includes(w))));
   if (S.sort === 'quick') list.sort((a, b) => total(a) - total(b));
@@ -124,6 +149,7 @@ function home() {
   <section class="band">
     <div class="cats">${CATS.map(([k, l]) => `<button class="cat ${S.cat === k ? 'on' : ''}" data-cat="${k}" aria-pressed="${S.cat === k}">${catImg(k)}${esc(l)}</button>`).join('')}</div>
     <div class="chips">${MEALS.map(([k, l]) => `<button class="chip ${S.meal === k ? 'on' : ''}" data-meal="${k}">${l}</button>`).join('')}${QUICK.map(([k, l]) => `<button class="chip ${S.quick === k ? 'on' : ''}" data-quick="${k}">${l}</button>`).join('')}</div>
+    <div class="chips dietrow" aria-label="Diet type">${DIETS.map(([k, l]) => `<button class="chip diet ${S.diet === k ? 'on' : ''}" data-diet="${k}" aria-pressed="${S.diet === k}">${k === 'vegan' ? '🌱 ' : ''}${l}</button>`).join('')}</div>
     <div class="sortrow"><h2 id="count"></h2><select id="sort" aria-label="Sort recipes"><option value="az">A to Z</option><option value="quick">Quickest first</option><option value="cat">By category</option></select></div>
     <div class="grid" id="grid"></div>
     ${TIPS ? `<a class="tipcta" href="#support">${cupSvg()}<span><b>Enjoying TimplaPH?</b>Treat the dev to a kape. Every tip keeps the recipes coming.</span></a>` : ''}
@@ -157,6 +183,7 @@ function recipe(id) {
       <button class="pill ${S.favs.has(id) ? 'on' : ''}" data-fav="${id}">${S.favs.has(id) ? 'Saved' : 'Save'}</button></div></div>
   <div class="rhead"><div class="rcard">
     <h1>${esc(r.name)}</h1>${r.local && r.local !== r.name ? `<div class="local">${esc(r.local)}${r.region ? ' · ' + esc(r.region) : ''}</div>` : r.region ? `<div class="local">${esc(r.region)}</div>` : ''}
+    <div class="dtags">${dietTags(r)}</div>
     <p class="intro">${esc(r.intro)}</p>
     <div class="facts"><div class="fact"><b>${mins(r.prep || 0)}</b><span>Prep</span></div><div class="fact"><b>${r.cook ? mins(r.cook) : 'No cook'}</b><span>Cook</span></div>
       ${r.wait ? `<div class="fact"><b style="white-space:normal;font-size:16px">${esc(r.wait)}</b><span>Plan ahead</span></div>` : ''}<div class="fact"><b>${esc(k === 1 ? r.servesText : servings)}</b><span>Serves</span></div></div>
@@ -176,6 +203,12 @@ function recipe(id) {
   window.scrollTo(0, 0);
 }
 function calSvg() { return '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M12 13v4M10 15h4"/></svg>'; }
+function dietTags(r) {
+  const d = dietOf(r), out = [];
+  if (d.has('vegan')) out.push('<span class="dt v">🌱 Vegan</span>'); else if (d.has('vegetarian')) out.push('<span class="dt v">🥬 Vegetarian</span>'); else if (d.has('pescatarian') && d.has('seafood')) out.push('<span class="dt">🐟 Pescatarian</span>');
+  if (d.has('meat')) out.push('<span class="dt m">🍖 Has meat</span>'); if (d.has('seafood')) out.push('<span class="dt">🦐 Has seafood</span>');
+  return out.join('') + (d.has('vegan') || d.has('vegetarian') ? '<small>Worked out from the ingredient list. Check labels of store-bought sauces, wrappers and stock.</small>' : '');
+}
 function cupSvg() { return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#f4b41a"/><path d="M12 18h20v9a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="#fff"/><path d="M32 21h3a3.5 3.5 0 0 1 0 7h-3" stroke="#fff" stroke-width="3" fill="none"/><path d="M18 9c0 3 3 3 3 6M24 9c0 3 3 3 3 6" stroke="#7a3b1e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`; }
 
 
@@ -507,7 +540,8 @@ document.addEventListener('click', e => {
   if (d.cat) { S.cat = d.cat; store.set('cat', S.cat); document.querySelectorAll('.cat').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-pressed', b === t); }); renderGrid(); }
   if (d.meal != null) { S.meal = S.meal === d.meal ? '' : d.meal; document.querySelectorAll('[data-meal]').forEach(b => b.classList.toggle('on', b.dataset.meal === S.meal)); renderGrid(); }
   if (d.quick != null) { S.quick = S.quick === d.quick ? '' : d.quick; document.querySelectorAll('[data-quick]').forEach(b => b.classList.toggle('on', b.dataset.quick === S.quick)); renderGrid(); }
-  if (d.clear != null) { S.cat = 'all'; S.meal = S.quick = S.q = ''; home(); }
+  if (d.diet) { S.diet = S.diet === d.diet ? '' : d.diet; document.querySelectorAll('[data-diet]').forEach(b => { b.classList.toggle('on', b.dataset.diet === S.diet); b.setAttribute('aria-pressed', b.dataset.diet === S.diet); }); renderGrid(); return; }
+  if (d.clear != null) { S.cat = 'all'; S.meal = S.quick = S.diet = S.q = ''; home(); }
   const id = location.hash.slice(3);
   if (d.sc) { const steps = [.5, 1, 1.5, 2, 3, 4], cur = S.scale[id] || 1; const i = steps.indexOf(cur) + +d.sc; if (i >= 0 && i < steps.length) { S.scale[id] = steps[i]; route(); } }
   if (d.timer) addTimer(+d.timer, d.label);

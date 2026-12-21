@@ -242,3 +242,6 @@ button{cursor:pointer}
 .sbody input[type=search]{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font-size:16px;min-height:46px;margin:8px 0}
 .srow{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;background:var(--card);border-radius:14px;padding:12px 14px;margin:6px 0;min-height:48px;color:var(--ink)}.srow small{color:var(--soft)}
 .tabbar a{font-size:11px}
+.dietrow{margin-top:8px}
+.dtags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dtags small{flex-basis:100%;color:var(--soft)}
+.dt{background:var(--leaf2);border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px}.dt.v{background:#dff3d4;color:#1d5c38}.dt.m{background:#fbe3dc;color:#8a2a14}
