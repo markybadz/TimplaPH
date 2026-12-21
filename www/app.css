@@ -245,3 +245,13 @@ button{cursor:pointer}
 .dietrow{margin-top:8px}
 .dtags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dtags small{flex-basis:100%;color:var(--soft)}
 .dt{background:var(--leaf2);border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px}.dt.v{background:#dff3d4;color:#1d5c38}.dt.m{background:#fbe3dc;color:#8a2a14}
+/* v1.3: cook tools, month view, collections, links, paste */
+.ctools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.pill3{border:1.5px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:8px 14px;font-weight:800;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.cing{margin:10px 0;background:rgba(255,255,255,.1);border-radius:16px;padding:8px 12px;max-height:34vh;overflow:auto}.cing summary{font-weight:800;min-height:40px;display:flex;align-items:center}
+.cing .ing{columns:2;column-gap:14px;list-style:none;padding:0;margin:6px 0}.cing .ing li{break-inside:avoid;padding:4px 0}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}.mgrid small{text-align:center;color:var(--soft);font-weight:800}
+.mday{position:relative;border:0;background:var(--card);border-radius:12px;min-height:46px;font-weight:800;color:var(--ink);box-shadow:var(--shadow)}.mday.today{outline:2px solid var(--leaf)}.mday.has{background:var(--leaf2)}
+.mday i{position:absolute;right:4px;top:2px;font-style:normal;font-size:11px;background:var(--leaf);color:#fff;border-radius:999px;padding:0 5px}
+.paste{margin:8px 0}.paste summary{font-weight:800;min-height:44px;display:flex;align-items:center}.paste textarea,.linkform textarea,.linkform input,#vid{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;margin:6px 0}
+.linkform{display:grid;gap:4px;margin:10px 0 18px}
+.cook .cing .grp{color:var(--mango)}.cook .cing .done label{color:rgba(255,255,255,.6)}.cook .cing label{color:#fff}

@@ -117,6 +117,7 @@ function filtered() {
     (!S.quick || (S.quick === 'quick' ? total(r) <= 30 && !r.wait : S.quick === 'spicy' ? r.spicy || /chil|sili|labuyo/i.test(r.ing.join(' ')) : r.src.length)) &&
     (!q || q.split(/\s+/).every(w => norm([r.name, r.local, r.region, r.intro, r.ing.join(' ')].join(' ')).includes(w))));
   if (S.sort === 'quick') list.sort((a, b) => total(a) - total(b));
+  else if (S.sort === 'cheap') list.sort((a, b) => estCost(a) - estCost(b));
   else if (S.sort === 'cat') list.sort((a, b) => a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name));
   else list.sort((a, b) => a.name.localeCompare(b.name));
   return list;
@@ -150,7 +151,7 @@ function home() {
     <div class="cats">${CATS.map(([k, l]) => `<button class="cat ${S.cat === k ? 'on' : ''}" data-cat="${k}" aria-pressed="${S.cat === k}">${catImg(k)}${esc(l)}</button>`).join('')}</div>
     <div class="chips">${MEALS.map(([k, l]) => `<button class="chip ${S.meal === k ? 'on' : ''}" data-meal="${k}">${l}</button>`).join('')}${QUICK.map(([k, l]) => `<button class="chip ${S.quick === k ? 'on' : ''}" data-quick="${k}">${l}</button>`).join('')}</div>
     <div class="chips dietrow" aria-label="Diet type">${DIETS.map(([k, l]) => `<button class="chip diet ${S.diet === k ? 'on' : ''}" data-diet="${k}" aria-pressed="${S.diet === k}">${k === 'vegan' ? '🌱 ' : ''}${l}</button>`).join('')}</div>
-    <div class="sortrow"><h2 id="count"></h2><select id="sort" aria-label="Sort recipes"><option value="az">A to Z</option><option value="quick">Quickest first</option><option value="cat">By category</option></select></div>
+    <div class="sortrow"><h2 id="count"></h2><select id="sort" aria-label="Sort recipes"><option value="az">A to Z</option><option value="quick">Quickest first</option><option value="cat">By category</option><option value="cheap">Cheapest first</option></select></div>
     <div class="grid" id="grid"></div>
     ${TIPS ? `<a class="tipcta" href="#support">${cupSvg()}<span><b>Enjoying TimplaPH?</b>Treat the dev to a kape. Every tip keeps the recipes coming.</span></a>` : ''}
   </section>`;
@@ -180,6 +181,7 @@ function recipe(id) {
     <div class="rtools"><label class="pill" for="ph">${photo(id) ? 'Change photo' : 'Add your photo'}</label><input id="ph" type="file" accept="image/*" hidden>
       ${photo(id) ? '<button class="pill" data-rmphoto>Remove photo</button>' : ''}
       <button class="pill" data-plan="${id}">Plan</button>
+      <button class="pill" data-coll="${id}">Collect</button>
       <button class="pill ${S.favs.has(id) ? 'on' : ''}" data-fav="${id}">${S.favs.has(id) ? 'Saved' : 'Save'}</button></div></div>
   <div class="rhead"><div class="rcard">
     <h1>${esc(r.name)}</h1>${r.local && r.local !== r.name ? `<div class="local">${esc(r.local)}${r.region ? ' · ' + esc(r.region) : ''}</div>` : r.region ? `<div class="local">${esc(r.region)}</div>` : ''}
@@ -194,6 +196,7 @@ function recipe(id) {
       <ul class="ing">${ing}</ul><button class="addg" data-grocery>Add to grocery list</button>${checks.size || done.size ? '<button class="btn alt reset" data-reset>Untick everything</button>' : ''}</section>
     <section class="panel"><h2>Paraan ng pagluluto</h2><p class="hint">Tap a step to mark it done.</p><ol class="steps">${steps}</ol>
       <div class="notes"><h3>My notes</h3><textarea id="note" rows="3" placeholder="Less sugar? More sili? Write it here. Stays on this phone." aria-label="My notes for ${esc(r.name)}">${esc(store.get('notes', {})[id] || '')}</textarea></div>
+      <div class="notes"><h3>Video link</h3><input id="vid" type="url" inputmode="url" placeholder="Paste a YouTube, TikTok or Facebook link" value="${esc(store.get('videos', {})[id] || '')}" aria-label="Video link for ${esc(r.name)}">${store.get('videos', {})[id] ? `<a class="btn alt" href="${esc(store.get('videos', {})[id])}" target="_blank" rel="noopener">▶ Watch video</a>` : ''}</div>
       ${r.tip ? `<div class="tip"><b>Kitchen tip</b><br>${esc(r.tip)}</div>` : ''}
       ${r.pairs.length ? `<h3 style="margin-top:18px">Goes well with</h3><div class="pairs">${r.pairs.map(p => `<a class="chip" href="#r-${p}">${esc(byId[p].name)}</a>`).join('')}</div>` : ''}
       <p class="credit">${r.src.length ? 'Recipe researched from: ' + r.src.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(', ') + '. Method rewritten in our own words.' : 'Ingredients adapted from <i>The Filipino Cookbook</i> by Miki Garcia (Tuttle Publishing). Method, intro and tips written in our own words.'}</p>
@@ -335,7 +338,7 @@ function today() {
   <section class="tcard"><a class="thead" href="#grocery"><h2>🛍️ Grocery list</h2><span>${g.length} to buy ›</span></a>
    <form class="qadd" data-qadd="grocery"><input name="t" type="text" placeholder="Add to list, e.g. 1 kg bigas" aria-label="Add to grocery list" autocomplete="off"><button class="plus" aria-label="Add">+</button></form></section>
   ${soon.length ? `<section class="tcard"><a class="thead" href="#pantry"><h2>⚠️ Use soon</h2><span>${pantryItems().length} in pantry ›</span></a>${soon.slice(0, 4).map(x => `<p class="soon"><b>${esc(x.n)}</b> · ${x.days < 0 ? 'expired' : x.days === 0 ? 'expires today' : x.days === 1 ? 'expires tomorrow' : 'expires in ' + x.days + ' days'}</p>`).join('')}<a class="btn alt" href="#fridge">What can I cook with it?</a></section>` : ''}
-  <section class="tcard quick"><a href="#fridge">🧊 What's in my fridge?</a><a href="#budget">💰 Target budget</a><a href="#favorites">♥ Saved</a><a href="#about">ℹ️ About</a>${TIPS ? '<a href="#support">☕ Tip the dev</a>' : ''}</section></div>`;
+  <section class="tcard quick"><a href="#fridge">🧊 What's in my fridge?</a><a href="#budget">💰 Target budget</a><a href="#favorites">♥ Saved</a><a href="#links">🔗 My links</a><a href="#about">ℹ️ About</a>${TIPS ? '<a href="#support">☕ Tip the dev</a>' : ''}</section></div>`;
 }
 
 /* ---------- Planner ---------- */
@@ -344,16 +347,28 @@ function planner() {
   const cost = d => (plan[dkey(d)] || []).reduce((a, m) => a + (byId[m.id] ? Math.round(estCost(byId[m.id]) / Math.max(1, byId[m.id].serves) * 4 / 5) * 5 : 0), 0);
   view.innerHTML = `<div class="page"><h1>Meal planner</h1>
   <div class="row"><button class="btn alt" data-fillweek>✨ Fill my week</button><button class="btn" data-weekshop>🛒 Shopping list</button></div>
-  <div class="weeknav"><button class="pill2" data-week="-1" aria-label="Previous week">‹</button><b>${dayLabel(days[0], 1)} – ${dayLabel(days[6], 1)}</b><button class="pill2" data-week="1" aria-label="Next week">›</button></div>
+  <div class="chips"><button class="chip ${S.pmode === 'month' ? '' : 'on'}" data-pmode="week">Week</button><button class="chip ${S.pmode === 'month' ? 'on' : ''}" data-pmode="month">Month</button></div>
+  ${S.pmode === 'month' ? monthView(plan) : `<div class="weeknav"><button class="pill2" data-week="-1" aria-label="Previous week">‹</button><b>${dayLabel(days[0], 1)} – ${dayLabel(days[6], 1)}</b><button class="pill2" data-week="1" aria-label="Next week">›</button></div>
   <p class="sub">Estimated ₱ per day is for 4 people and is only a guide.</p>
   ${days.map(d => { const k = dkey(d), ms = (plan[k] || []).filter(m => byId[m.id]).sort((a, b) => SLOTS.findIndex(x => x[0] === a.slot) - SLOTS.findIndex(x => x[0] === b.slot));
     return `<section class="day ${k === tk ? 'today' : ''}"><div class="dh"><b>${dayLabel(d)}</b>${k === tk ? '<span class="tag">Today</span>' : ''}${ms.length ? `<small>~₱${cost(d)}</small>` : ''}<button class="plus" data-pickday="${k}" aria-label="Add a meal on ${dayLabel(d)}">+</button></div>
-    ${ms.map(m => `<div class="pm"><a href="#r-${m.id}"><span>${esc(slotName(m.slot))}:</span> ${esc(byId[m.id].name)}</a><button data-unplan="${k}|${m.slot}|${m.id}" aria-label="Remove">×</button></div>`).join('')}</section>`; }).join('')}</div>`;
+    ${ms.map(m => `<div class="pm"><a href="#r-${m.id}"><span>${esc(slotName(m.slot))}:</span> ${esc(byId[m.id].name)}</a><button data-unplan="${k}|${m.slot}|${m.id}" aria-label="Remove">×</button></div>`).join('')}</section>`; }).join('')}`}</div>`;
+}
+function monthView(plan) {
+  const first = new Date(); first.setHours(12, 0, 0, 0); first.setDate(1); first.setMonth(first.getMonth() + (S.month || 0));
+  const lead = (first.getDay() + 6) % 7, days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), tk = dkey(new Date());
+  const cells = [...Array(lead)].map(() => '<span></span>').concat([...Array(days)].map((_, i) => { const d = addDays(first, i), k = dkey(d), n = (plan[k] || []).filter(m => byId[m.id]).length;
+    return `<button class="mday ${k === tk ? 'today' : ''} ${n ? 'has' : ''}" data-gotoday="${k}" aria-label="${dayLabel(d)}${n ? ', ' + n + ' meals' : ''}">${i + 1}${n ? `<i>${n}</i>` : ''}</button>`; }));
+  return `<div class="weeknav"><button class="pill2" data-month="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button class="pill2" data-month="1" aria-label="Next month">›</button></div>
+  <div class="mgrid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<small>${x}</small>`).join('')}${cells.join('')}</div><p class="sub">Tap a day to plan it.</p>`;
 }
 let SHEET = null;
 function sheet() {
   let el = $('.sheet'); if (!SHEET) { el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.className = 'sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Add to meal planner'); document.body.append(el); }
+  if (SHEET.coll) { const colls = store.get('colls', {}), rr = byId[SHEET.coll]; const names = Object.keys(colls);
+    el.innerHTML = `<div class="sbody"><div class="sh"><h2>Collect ${esc(rr.name)}</h2><button class="pill2" data-sclose aria-label="Close">×</button></div>
+     ${names.length ? names.map(n => `<button class="srow" data-ctoggle="${esc(n)}"><b>${esc(n)}</b><small>${colls[n].includes(rr.id) ? '✓ In this collection' : 'Tap to add'}</small></button>`).join('') : '<p class="sub">No collections yet. Make one on the Saved screen first.</p><a class="btn" href="#favorites" data-sclose>Go to Saved</a>'}</div>`; return; }
   const { id, day, slot } = SHEET, base = mondayOf(0), r = id && byId[id];
   const days = [...Array(14)].map((_, i) => addDays(new Date(new Date().setHours(12, 0, 0, 0)), i));
   el.innerHTML = `<div class="sbody"><div class="sh"><h2>${r ? 'Plan ' + esc(r.name) : 'Add a meal'}</h2><button class="pill2" data-sclose aria-label="Close">×</button></div>
@@ -399,16 +414,30 @@ function pantryView() {
 }
 
 function favorites() {
-  const list = R.filter(r => S.favs.has(r.id));
+  const colls = store.get('colls', {}), cur = S.fcoll && colls[S.fcoll] ? S.fcoll : '';
+  const list = cur ? colls[cur].map(id => byId[id]).filter(Boolean) : R.filter(r => S.favs.has(r.id));
   view.innerHTML = `<div class="page" style="max-width:1240px"><h1>Saved recipes</h1>${syncNudge()}
-   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>Wala pang naka-save</h2>Tap the heart on any dish to keep it here for later.<div class="row" style="justify-content:center"><a class="btn" href="#home">Browse recipes</a></div></div>`}</div>`;
+   <div class="chips"><button class="chip ${cur ? '' : 'on'}" data-fcoll="">♥ All saved</button>${Object.keys(colls).map(n => `<button class="chip ${cur === n ? 'on' : ''}" data-fcoll="${esc(n)}">${esc(n)} ${colls[n].length}</button>`).join('')}</div>
+   <form class="qadd" data-newcoll><input name="t" type="text" placeholder="New collection, e.g. Handaan or Pang-ulam sa weekdays" aria-label="New collection name" maxlength="40"><button class="plus" aria-label="Create collection">+</button></form>
+   ${cur ? `<div class="row"><button class="btn alt" data-delcoll="${esc(cur)}">Delete this collection</button></div>` : ''}
+   ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>${cur ? 'Empty collection' : 'Wala pang naka-save'}</h2>${cur ? 'Open a recipe and tap Collect to add it here.' : 'Tap the heart on any dish to keep it here for later.'}<div class="row" style="justify-content:center"><a class="btn" href="#home">Browse recipes</a></div></div>`}</div>`;
+}
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+function linksView() {
+  const l = store.get('links', []);
+  view.innerHTML = `<div class="page"><h1>My links</h1><p class="sub">Found a recipe on Facebook, TikTok, YouTube or a website? Paste the link here with your own title and notes (ingredients one per line) so it is in the same place as your other recipes.</p>
+  <form class="linkform" data-linkform><input name="u" type="url" inputmode="url" placeholder="Paste the link" aria-label="Link" required><input name="t" type="text" placeholder="Title, e.g. Ate Joy's kare-kare" aria-label="Title" maxlength="80"><textarea name="n" rows="4" placeholder="Ingredients or notes, one per line" aria-label="Ingredients or notes"></textarea><button class="btn">Save link</button></form>
+  ${l.length ? l.map((x, i) => `<section class="tcard"><h2 style="font-size:20px">${esc(x.t)}</h2><small class="sub">${esc(hostOf(x.u))}</small>${x.n ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(x.n)}</p>` : ''}
+   <div class="row"><a class="btn" href="${esc(x.u)}" target="_blank" rel="noopener">Open</a>${x.n ? `<button class="btn alt" data-linkgro="${i}">Add notes to grocery list</button>` : ''}<button class="btn alt" data-linkdel="${i}">Delete</button></div></section>`).join('') : '<div class="empty">No saved links yet.</div>'}</div>`;
 }
 function grocery() {
-  const g = store.get('grocery', []), n = g.filter(x => x.done).length;
-  const groups = [...SECTIONS, OTHER].map(sec => [sec, g.map((x, i) => ({ ...x, i })).filter(x => sectionOf(x.t)[0] === sec[0])]).filter(([, l]) => l.length);
+  const g = store.get('grocery', []), n = g.filter(x => x.done).length, tab = S.gtab || 'pending';
+  const groups = [...SECTIONS, OTHER].map(sec => [sec, g.map((x, i) => ({ ...x, i })).filter(x => sectionOf(x.t)[0] === sec[0] && !!x.done === (tab === 'bought'))]).filter(([, l]) => l.length);
   view.innerHTML = `<div class="page"><h1>Grocery list</h1>${syncNudge()}<p class="sub">${g.length ? `${n} of ${g.length} bought` : 'Your palengke list.'}</p>
   <form class="qadd" data-qadd="grocery"><input name="t" type="text" placeholder="Add items, e.g. 1 kg bigas" aria-label="Add an item" autocomplete="off"><button class="plus" aria-label="Add">+</button></form>
-  ${g.length ? groups.map(([sec, l]) => `<section class="gsec"><div class="gh"><span>${sec[1]}</span><b>${sec[2]}</b><i>${l.filter(x => !x.done).length}</i></div><ul class="glist">${l.map(it => `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${it.i}" ${it.done ? 'checked' : ''} id="g${it.i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${it.i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gdel="${it.i}" aria-label="Remove">×</button></li>`).join('')}</ul></section>`).join('') + `<div class="row"><button class="btn" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
+  <details class="paste"><summary>📋 Paste a list</summary><form data-qpaste><textarea name="t" rows="4" placeholder="One item per line, e.g.&#10;1 kg bigas&#10;6 itlog&#10;toyo" aria-label="Paste a shopping list"></textarea><button class="btn">Add all</button></form></details>
+  <div class="chips"><button class="chip ${tab === 'pending' ? 'on' : ''}" data-gtab="pending">To buy ${g.length - n}</button><button class="chip ${tab === 'bought' ? 'on' : ''}" data-gtab="bought">Bought ${n}</button></div>
+  ${g.length ? (groups.length ? '' : `<div class="empty">${tab === 'bought' ? 'Nothing ticked off yet.' : 'Everything is bought. Sarap!'}</div>`) + groups.map(([sec, l]) => `<section class="gsec"><div class="gh"><span>${sec[1]}</span><b>${sec[2]}</b><i>${l.filter(x => !x.done).length}</i></div><ul class="glist">${l.map(it => `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${it.i}" ${it.done ? 'checked' : ''} id="g${it.i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${it.i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gdel="${it.i}" aria-label="Remove">×</button></li>`).join('')}</ul></section>`).join('') + `<div class="row"><button class="btn" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
    `<div class="empty"><h2>Empty basket</h2>Type an item above, open a recipe and tap “Add to grocery list”, or build a list from your <a href="#planner">meal planner</a>.</div>`}</div>`;
 }
 function support() {
@@ -443,13 +472,26 @@ function notFound() { view.innerHTML = `<div class="empty"><h3>Recipe not found<
 let wake = null;
 function cookMode(id, i = 0) {
   const r = byId[id]; let el = $('.cook'); if (!el) { el = document.createElement('div'); el.className = 'cook'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Cook mode'); document.body.append(el); }
-  keepAwake(true);
+  keepAwake(true); stopSpeak();
   const s = r.steps[i];
   el.innerHTML = `<div class="ct"><h2>${esc(r.name)}</h2><button class="pill" data-cookclose>Close</button></div>
+   <div class="ctools"><button class="pill3" data-speak="${i}">🔊 ${SPEAKING ? 'Stop reading' : 'Read aloud'}</button>${store.get('videos', {})[id] ? `<a class="pill3" href="${esc(store.get('videos', {})[id])}" target="_blank" rel="noopener">▶ Watch video</a>` : ''}</div>
    <div class="bar"><i style="width:${((i + 1) / r.steps.length) * 100}%"></i></div>
    <div class="cs"><div class="num">Step ${i + 1} of ${r.steps.length}</div><p>${esc(s)}</p><div>${durations(s).map(sec => `<button class="tbtn" data-timer="${sec}" data-label="${esc(r.name)}: step ${i + 1}">Start ${mins(sec / 60)} timer</button>`).join('')}</div></div>
+   <details class="cing"><summary>Ingredients · ${esc(S.scale[id] ? Math.round(r.serves * S.scale[id] * 10) / 10 : r.servesText)} servings</summary><ul class="ing">${cookIng(r, id)}</ul></details>
    <div class="cn"><button class="prev" data-cstep="${i - 1}" ${i ? '' : 'disabled'}>Back</button><button class="next" data-cstep="${i + 1 < r.steps.length ? i + 1 : 'end'}">${i + 1 < r.steps.length ? 'Next step' : 'Kain na! Done'}</button></div>`;
   el.dataset.id = id;
+}
+let SPEAKING = false;
+function stopSpeak() { SPEAKING = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch {} }
+function speak(text) {
+  if (!('speechSynthesis' in window)) { toast('Read aloud is not available on this phone'); return; }
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = .95; u.onend = u.onerror = () => { SPEAKING = false; const b = $('[data-speak]'); if (b) b.textContent = '🔊 Read aloud'; }; SPEAKING = true; speechSynthesis.speak(u); } catch { toast('Read aloud is not available on this phone'); }
+}
+function cookIng(r, id) {
+  const k = S.scale[id] || 1, checks = S.checks[id] || (S.checks[id] = new Set()); let n = 0;
+  return r.ing.map(line => { if (line.startsWith('## ')) return `<li class="grp">${esc(line.slice(3))}</li>`; const i = n++, { q, rest } = scaleLine(line, k);
+    return `<li class="${checks.has(i) ? 'done' : ''}"><input type="checkbox" id="ci${i}" data-ing="${i}" ${checks.has(i) ? 'checked' : ''}><label for="ci${i}">${q ? `<span class="q">${esc(q)}</span>` : ''}${esc(rest)}</label></li>`; }).join('');
 }
 function keepAwake(on) {
   if (Awake) { (on ? Awake.keepAwake() : Awake.allowSleep()).catch(() => {}); return; }
@@ -458,7 +500,7 @@ function keepAwake(on) {
 }
 /* the browser drops a wake lock when the page is hidden; take it again when cook mode is still open */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('.cook')) keepAwake(true); });
-function closeCook() { const open = $('.cook'); open?.remove(); if (open) keepAwake(false); }
+function closeCook() { stopSpeak(); const open = $('.cook'); open?.remove(); if (open) keepAwake(false); }
 
 /* swipe left or right in cook mode to change step */
 let sx = null;
@@ -527,10 +569,20 @@ document.addEventListener('click', e => {
   if (d.sgo != null) { planAdd(SHEET.day, SHEET.slot, SHEET.id); toast('Added to ' + dayLabel(new Date(SHEET.day + 'T12:00'), 1)); SHEET = null; sheet(); if (location.hash === '#today' || location.hash === '#planner') route(); return; }
   if (d.spick) { planAdd(SHEET.day, SHEET.slot, d.spick); SHEET = null; sheet(); toast('Meal added'); route(); return; }
   if (d.unplan) { const [k, sl, mid] = d.unplan.split('|'), p = getPlan(); p[k] = (p[k] || []).filter(m => !(m.slot === sl && m.id === mid)); if (!p[k].length) delete p[k]; store.set('plan', p); planner(); return; }
+  if (d.pmode) { S.pmode = d.pmode; planner(); return; }
+  if (d.month) { S.month = (S.month || 0) + +d.month; planner(); return; }
+  if (d.gotoday) { const dd = new Date(d.gotoday + 'T12:00'), w = Math.round((dd - mondayOf(0)) / (7 * 864e5) - 0.01); S.week = Math.floor((dd - mondayOf(0)) / (7 * 864e5)); S.pmode = 'week'; planner(); return; }
   if (d.week) { S.week = (S.week || 0) + +d.week; planner(); return; }
   if (d.fillweek != null) { fillWeek(); return; }
   if (d.weekshop != null) { weekShop(); return; }
   if (d.pdel) { const l = pantry(); l.splice(+d.pdel, 1); store.set('pantry', l); pantryView(); return; }
+  if (d.fcoll != null) { S.fcoll = d.fcoll; favorites(); return; }
+  if (d.delcoll) { const c = store.get('colls', {}); delete c[d.delcoll]; store.set('colls', c); S.fcoll = ''; favorites(); return; }
+  if (d.coll) { SHEET = { coll: d.coll }; sheet(); return; }
+  if (d.ctoggle != null) { const c = store.get('colls', {}), a = c[d.ctoggle] || (c[d.ctoggle] = []), id = SHEET.coll, i = a.indexOf(id); i >= 0 ? a.splice(i, 1) : a.push(id); store.set('colls', c); sheet(); return; }
+  if (d.linkdel) { const l = store.get('links', []); l.splice(+d.linkdel, 1); store.set('links', l); linksView(); return; }
+  if (d.linkgro) { const x = store.get('links', [])[+d.linkgro]; let n = 0; x.n.split(/\n+/).map(v => v.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean).forEach(v => addTyped(v, x.t) && n++); toast(`Added ${n} item${n === 1 ? '' : 's'} to your grocery list`); return; }
+  if (d.gtab) { S.gtab = d.gtab; grocery(); return; }
   if (d.shuffle != null) { shuffle(); return; }
   if (d.pantry) { const f = new Set(store.get('fridge', [])); f.has(d.pantry) ? f.delete(d.pantry) : f.add(d.pantry); store.set('fridge', [...f]); t.classList.toggle('on', f.has(d.pantry)); t.setAttribute('aria-pressed', f.has(d.pantry)); fridgeResults(); return; }
   if (d.bud) { store.set('budget', +d.bud); budget(); return; }
@@ -547,6 +599,7 @@ document.addEventListener('click', e => {
   if (d.timer) addTimer(+d.timer, d.label);
   if (d.tdel) { const i = T.findIndex(x => String(x.id) === d.tdel); if (i >= 0) { unnotify(T[i]); T.splice(i, 1); } saveTimers(); drawTimers(); }
   if (d.tadd) { const x = T.find(x => String(x.id) === d.tadd); if (x) { x.end += 60000; unnotify(x); notify(x); saveTimers(); } drawTimers(); }
+  if (d.speak != null) { if (SPEAKING) { stopSpeak(); t.textContent = '🔊 Read aloud'; } else { const c = $('.cook'); speak(byId[c.dataset.id].steps[+d.speak]); t.textContent = '🔊 Stop reading'; } return; }
   if (d.cook != null) cookMode(id);
   if (d.cookclose != null) closeCook();
   if (d.cstep != null) { const cid = $('.cook').dataset.id; d.cstep === 'end' ? (closeCook(), toast('Kain na! Enjoy your meal')) : cookMode(cid, +d.cstep); }
@@ -570,11 +623,18 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') { S.q = t.value; renderGrid(); }
   if (t.id === 'sq') sheetResults();
+  if (t.id === 'vid') { const v = store.get('videos', {}), id = location.hash.slice(3), u = t.value.trim(); /^https?:\/\//i.test(u) ? v[id] = u : delete v[id]; store.set('videos', v); }
   if (t.id === 'fx') { store.set('fridgeX', t.value); fridgeResults(); }
   if (t.id === 'bud') { store.set('budget', Math.max(0, +t.value || 0)); document.querySelectorAll('[data-bud]').forEach(b => b.classList.toggle('on', +b.dataset.bud === +t.value)); budgetResults(); }
   if (t.id === 'note') { const n = store.get('notes', {}), id = location.hash.slice(3); t.value.trim() ? n[id] = t.value : delete n[id]; store.set('notes', n); }
 });
 document.addEventListener('submit', e => {
+  const pf = e.target.closest('[data-qpaste]');
+  if (pf) { e.preventDefault(); const lines = pf.elements.t.value.split(/\n+/).map(x => x.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean); let n = 0; lines.forEach(l => { if (addTyped(l, 'Pasted list')) n++; }); toast(n ? `Added ${n} item${n > 1 ? 's' : ''}` : 'Nothing to add'); grocery(); return; }
+  const lf = e.target.closest('[data-linkform]');
+  if (lf) { e.preventDefault(); const u = lf.elements.u.value.trim(), t = lf.elements.t.value.trim(); if (!/^https?:\/\//i.test(u)) { toast('Paste a link that starts with http'); return; } const l = store.get('links', []); l.unshift({ t: t || u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0], u, n: lf.elements.n.value.trim() }); store.set('links', l); linksView(); toast('Link saved'); return; }
+  const nc = e.target.closest('[data-newcoll]');
+  if (nc) { e.preventDefault(); const nm = nc.elements.t.value.trim(); if (nm) { const c = store.get('colls', {}); c[nm] = c[nm] || []; store.set('colls', c); S.fcoll = nm; favorites(); } return; }
   const f = e.target.closest('[data-qadd]');
   if (f) {
     e.preventDefault(); const t = f.elements.t.value;
@@ -805,6 +865,7 @@ function route() {
   else if (h === 'account') account();
   else if (h === 'home') home();
   else if (h === 'planner') planner();
+  else if (h === 'links') linksView();
   else if (h === 'pantry') pantryView();
   else if (h === 'fridge') fridge();
   else if (h === 'budget') budget();
