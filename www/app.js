@@ -99,8 +99,9 @@ function filtered() {
 function card(r, extra) {
   return `<div class="card"><a class="cardlink" href="#r-${r.id}">${imgOf(r)}
     <div class="body"><h3>${esc(r.name)}</h3>${r.local && r.local !== r.name ? `<div class="local">${esc(r.local)}</div>` : ''}
-    <div class="meta"><span>${mins(total(r))}${r.wait ? ' + ' + esc(r.wait) : ''}</span><span>Serves ${esc(r.servesText)}</span></div>${extra ? `<div class="match">${extra}</div>` : ''}</div></a>
+    <div class="meta"><span>${mins(total(r))}${r.wait ? ' + ' + esc(r.wait) : ''}</span><span>Serves ${esc(r.servesText)}</span><span>~₱${estCost(r)}</span></div>${extra ? `<div class="match">${extra}</div>` : ''}</div></a>
     ${r.src.length ? '<span class="badge web">Web pick</span>' : r.region ? `<span class="badge">${esc(r.region)}</span>` : ''}
+    <button class="planbtn" data-plan="${r.id}" aria-label="Add ${esc(r.name)} to meal planner">${calSvg()}</button>
     <button class="fav ${S.favs.has(r.id) ? 'on' : ''}" data-fav="${r.id}" aria-label="Save ${esc(r.name)}" aria-pressed="${S.favs.has(r.id)}">${heart()}</button></div>`;
 }
 const CAT_PICK = { all: 'kare-kare', meat: 'lechon-kawali', poultry: 'chicken-adobo', seafood: 'daing-na-bangus', soups: 'sinigang-na-baboy', vegetables: 'pinakbet', 'rice-noodles': 'pancit-luglug', appetizers: 'lumpiang-shanghai', desserts: 'halo-halo', basics: 'achara' };
@@ -152,6 +153,7 @@ function recipe(id) {
     <a class="pill back" href="#home" aria-label="Back to recipes">← Recipes</a>
     <div class="rtools"><label class="pill" for="ph">${photo(id) ? 'Change photo' : 'Add your photo'}</label><input id="ph" type="file" accept="image/*" hidden>
       ${photo(id) ? '<button class="pill" data-rmphoto>Remove photo</button>' : ''}
+      <button class="pill" data-plan="${id}">Plan</button>
       <button class="pill ${S.favs.has(id) ? 'on' : ''}" data-fav="${id}">${S.favs.has(id) ? 'Saved' : 'Save'}</button></div></div>
   <div class="rhead"><div class="rcard">
     <h1>${esc(r.name)}</h1>${r.local && r.local !== r.name ? `<div class="local">${esc(r.local)}${r.region ? ' · ' + esc(r.region) : ''}</div>` : r.region ? `<div class="local">${esc(r.region)}</div>` : ''}
@@ -173,6 +175,7 @@ function recipe(id) {
     </section></div>`;
   window.scrollTo(0, 0);
 }
+function calSvg() { return '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M12 13v4M10 15h4"/></svg>'; }
 function cupSvg() { return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#f4b41a"/><path d="M12 18h20v9a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="#fff"/><path d="M32 21h3a3.5 3.5 0 0 1 0 7h-3" stroke="#fff" stroke-width="3" fill="none"/><path d="M18 9c0 3 3 3 3 6M24 9c0 3 3 3 3 6" stroke="#7a3b1e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`; }
 
 
@@ -196,6 +199,7 @@ function fridgeScore(r, terms) {
 function fridgeTerms() {
   const sel = new Set(store.get('fridge', [])), extra = store.get('fridgeX', '');
   const t = PANTRY.filter(p => sel.has(p[0])).map(p => new RegExp('\\b(' + p[2] + ')', 'i'));
+  pantry().forEach(x => { const w = norm(x.n).replace(/^[\d./\s]+(kg|g|ml|l|pcs?|pack|packs|can|cans|bottle|bottles|pieces?)?\s*/i, '').trim(); if (w.length >= 3) t.push(new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')); });
   norm(extra).split(/[,;\n]+/).map(x => x.trim()).filter(x => x.length >= 3).forEach(x => t.push(new RegExp('\\b' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')));
   return t;
 }
@@ -257,17 +261,122 @@ function shuffle() {
   location.hash = '#r-' + pool[Math.floor(Math.random() * pool.length)].id;
 }
 
+
+/* ---------- shared helpers for planner, pantry and grocery ---------- */
+const SECTIONS = [
+  ['sauce', '🧂', 'Sawsawan & Pampalasa', /soy sauce|vinegar|suka|patis|fish sauce|bagoong|\boil\b|salt|asin|(?<!bell )pepper|peppercorn|sugar|asukal|ketchup|mayonnaise|sauce|paste|msg|bay leaf|laurel|annatto|atsuete|sesame|seasoning|broth|stock|cube|vanilla|food coloring/i],
+  ['meat', '🥩', 'Karne & Isda', /pork|baboy|liempo|belly|chicken|manok|beef|baka|brisket|oxtail|tripe|shank|sirloin|fish|isda|bangus|milkfish|tilapia|galunggong|tuna|shrimp|prawn|hipon|squid|pusit|crab|alimango|alimasag|mussel|tahong|clam|liver|atay|longganisa|chorizo|ham\b|bacon|hotdog|tuyo|daing|bone|ribs|ground|meat/i],
+  ['dairy', '🥚', 'Itlog & Gatas', /\begg|itlog|milk|gatas|cheese|keso|butter|cream|yogurt|margarine/i],
+  ['grain', '🍚', 'Bigas, Pansit & Pantry', /rice|bigas|noodle|pancit|bihon|sotanghon|canton|miki|macaroni|spaghetti|pasta|flour|harina|bread|pandesal|wrapper|cornstarch|sago|tapioca|lentil|beans|\bcans?\b|canned|peanut|nuts|oats|cocoa|chocolate|breadcrumbs|gelatin|gulaman|biscuit|cracker/i],
+  ['produce', '🥬', 'Gulay & Prutas', /garlic|onion|shallot|scallion|ginger|tomato|potato|carrot|cabbage|pechay|bok choy|kangkong|spinach|talong|eggplant|sitaw|string bean|green bean|ampalaya|bitter melon|squash|kalabasa|banana|saging|saba|mango|pineapple|calamansi|lemon|lime|chil|sili|leaf|leaves|bell pepper|papaya|malunggay|okra|corn|togue|sprouts|gabi|taro|ube|kamote|cassava|lettuce|cucumber|pipino|radish|labanos|jackfruit|langka|coconut|herb|parsley|cilantro|celery|mushroom|bamboo|banana blossom|puso|apple|orange|grapes|melon|avocado|jicama|singkamas|sayote|chayote/i]];
+const OTHER = ['other', '🛒', 'Iba pa'];
+const sectionOf = t => SECTIONS.find(x => x[3].test(t)) || OTHER;
+const SLOTS = [['breakfast', 'Almusal'], ['lunch', 'Tanghalian'], ['merienda', 'Merienda'], ['dinner', 'Hapunan']];
+const slotName = k => (SLOTS.find(x => x[0] === k) || [0, k])[1];
+const dkey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dayLabel = (d, short) => d.toLocaleDateString(undefined, short ? { weekday: 'short', month: 'short', day: 'numeric' } : { weekday: 'long', month: 'short', day: 'numeric' });
+const mondayOf = (off = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + off * 7); return d; };
+const getPlan = () => store.get('plan', {});
+function addIngredients(r, k) {
+  const g = store.get('grocery', []);
+  r.ing.filter(l => !l.startsWith('## ')).forEach(l => {
+    const { q, rest } = scaleLine(l, k), t = (q ? q + ' ' : '') + rest.trim(), same = g.find(x => !x.done && x.t === t);
+    if (!same) g.push({ t, from: r.name, done: false }); else if (!same.from.split(', ').includes(r.name)) same.from += ', ' + r.name;
+  });
+  store.set('grocery', g);
+}
+/* "1 kg potatoes", "6 tomatoes", "gatas" typed into a list */
+function addTyped(text, from) { const t = text.trim(); if (!t) return false; const g = store.get('grocery', []); if (!g.some(x => !x.done && x.t.toLowerCase() === t.toLowerCase())) g.push({ t, from, done: false }); store.set('grocery', g); return true; }
+
+/* ---------- Today ---------- */
+function greeting() { const h = new Date().getHours(); return h < 12 ? 'Magandang umaga' : h < 18 ? 'Magandang hapon' : 'Magandang gabi'; }
+function today() {
+  const key = dkey(new Date()), meals = (getPlan()[key] || []).slice().sort((a, b) => SLOTS.findIndex(x => x[0] === a.slot) - SLOTS.findIndex(x => x[0] === b.slot)).filter(m => byId[m.id]);
+  const g = store.get('grocery', []).filter(x => !x.done), soon = pantryItems().filter(x => x.days != null && x.days <= 3).sort((a, b) => a.days - b.days);
+  const pick = dishOfDay();
+  view.innerHTML = `<div class="page today"><h1>${greeting()}!</h1><p class="sub">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+  <section class="tcard"><div class="thead"><h2>${calSvg()} Today's meals</h2><a href="#planner">Planner</a></div>
+   ${meals.length ? meals.map((m, i) => `<div class="meal ${i === 0 ? 'next' : ''}"><a href="#r-${m.id}"><small>${esc(slotName(m.slot))}${i === 0 ? ' · next up' : ''}</small><b>${esc(byId[m.id].name)}</b></a><button class="btn" data-cookrec="${m.id}">Cook</button></div>`).join('') :
+   `<div class="meal"><a href="#r-${pick.id}"><small>Walang plano · idea for today</small><b>${esc(pick.name)}</b></a><button class="btn alt" data-plan="${pick.id}">Plan it</button></div>`}</section>
+  <section class="tcard"><a class="thead" href="#grocery"><h2>🛍️ Grocery list</h2><span>${g.length} to buy ›</span></a>
+   <form class="qadd" data-qadd="grocery"><input name="t" type="text" placeholder="Add to list, e.g. 1 kg bigas" aria-label="Add to grocery list" autocomplete="off"><button class="plus" aria-label="Add">+</button></form></section>
+  ${soon.length ? `<section class="tcard"><a class="thead" href="#pantry"><h2>⚠️ Use soon</h2><span>${pantryItems().length} in pantry ›</span></a>${soon.slice(0, 4).map(x => `<p class="soon"><b>${esc(x.n)}</b> · ${x.days < 0 ? 'expired' : x.days === 0 ? 'expires today' : x.days === 1 ? 'expires tomorrow' : 'expires in ' + x.days + ' days'}</p>`).join('')}<a class="btn alt" href="#fridge">What can I cook with it?</a></section>` : ''}
+  <section class="tcard quick"><a href="#fridge">🧊 What's in my fridge?</a><a href="#budget">💰 Target budget</a><a href="#favorites">♥ Saved</a><a href="#about">ℹ️ About</a>${TIPS ? '<a href="#support">☕ Tip the dev</a>' : ''}</section></div>`;
+}
+
+/* ---------- Planner ---------- */
+function planner() {
+  const start = mondayOf(S.week || 0), plan = getPlan(), days = [...Array(7)].map((_, i) => addDays(start, i)), tk = dkey(new Date());
+  const cost = d => (plan[dkey(d)] || []).reduce((a, m) => a + (byId[m.id] ? Math.round(estCost(byId[m.id]) / Math.max(1, byId[m.id].serves) * 4 / 5) * 5 : 0), 0);
+  view.innerHTML = `<div class="page"><h1>Meal planner</h1>
+  <div class="row"><button class="btn alt" data-fillweek>✨ Fill my week</button><button class="btn" data-weekshop>🛒 Shopping list</button></div>
+  <div class="weeknav"><button class="pill2" data-week="-1" aria-label="Previous week">‹</button><b>${dayLabel(days[0], 1)} – ${dayLabel(days[6], 1)}</b><button class="pill2" data-week="1" aria-label="Next week">›</button></div>
+  <p class="sub">Estimated ₱ per day is for 4 people and is only a guide.</p>
+  ${days.map(d => { const k = dkey(d), ms = (plan[k] || []).filter(m => byId[m.id]).sort((a, b) => SLOTS.findIndex(x => x[0] === a.slot) - SLOTS.findIndex(x => x[0] === b.slot));
+    return `<section class="day ${k === tk ? 'today' : ''}"><div class="dh"><b>${dayLabel(d)}</b>${k === tk ? '<span class="tag">Today</span>' : ''}${ms.length ? `<small>~₱${cost(d)}</small>` : ''}<button class="plus" data-pickday="${k}" aria-label="Add a meal on ${dayLabel(d)}">+</button></div>
+    ${ms.map(m => `<div class="pm"><a href="#r-${m.id}"><span>${esc(slotName(m.slot))}:</span> ${esc(byId[m.id].name)}</a><button data-unplan="${k}|${m.slot}|${m.id}" aria-label="Remove">×</button></div>`).join('')}</section>`; }).join('')}</div>`;
+}
+let SHEET = null;
+function sheet() {
+  let el = $('.sheet'); if (!SHEET) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Add to meal planner'); document.body.append(el); }
+  const { id, day, slot } = SHEET, base = mondayOf(0), r = id && byId[id];
+  const days = [...Array(14)].map((_, i) => addDays(new Date(new Date().setHours(12, 0, 0, 0)), i));
+  el.innerHTML = `<div class="sbody"><div class="sh"><h2>${r ? 'Plan ' + esc(r.name) : 'Add a meal'}</h2><button class="pill2" data-sclose aria-label="Close">×</button></div>
+   ${r ? '' : `<p class="sub">${dayLabel(new Date(day + 'T12:00'))}</p>`}
+   ${r ? `<div class="chips dayspick">${days.map(d => `<button class="chip ${dkey(d) === day ? 'on' : ''}" data-sday="${dkey(d)}">${dayLabel(d, 1)}</button>`).join('')}</div>` : ''}
+   <div class="chips">${SLOTS.map(([k, l]) => `<button class="chip ${k === slot ? 'on' : ''}" data-sslot="${k}">${l}</button>`).join('')}</div>
+   ${r ? '<div class="row"><button class="btn" data-sgo>Add to planner</button></div>' : `<input id="sq" type="search" placeholder="Search a dish…" aria-label="Search a dish" autocomplete="off"><div id="sres"></div>`}</div>`;
+  if (!r) sheetResults();
+}
+function sheetResults() {
+  const out = $('#sres'); if (!out) return; const q = norm(($('#sq') || {}).value || '').trim();
+  const list = R.filter(r => r.cat !== 'basics' && (!q || norm(r.name + ' ' + r.local).includes(q))).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 20);
+  out.innerHTML = list.map(r => `<button class="srow" data-spick="${r.id}"><b>${esc(r.name)}</b><small>${mins(total(r))} · ~₱${estCost(r)}</small></button>`).join('') || '<p class="sub">No dish found.</p>';
+}
+function planAdd(day, slot, id) { const p = getPlan(); (p[day] = p[day] || []); if (!p[day].some(m => m.slot === slot && m.id === id)) p[day].push({ slot, id }); store.set('plan', p); }
+function defaultSlot(r) { const m = r.meals || []; return m.includes('breakfast') ? 'breakfast' : m.includes('merienda') ? 'merienda' : m.includes('lunch') && !m.includes('dinner') ? 'lunch' : 'dinner'; }
+function fillWeek() {
+  const start = mondayOf(S.week || 0), p = getPlan(), todayK = dkey(new Date());
+  const mains = R.filter(r => ['meat', 'poultry', 'seafood', 'soups', 'vegetables', 'rice-noodles'].includes(r.cat)), used = new Set(Object.values(p).flat().map(m => m.id)); let n = 0;
+  for (let i = 0; i < 7; i++) { const k = dkey(addDays(start, i)); if (k < todayK || (p[k] || []).some(m => m.slot === 'dinner')) continue;
+    const pool = mains.filter(r => !used.has(r.id) && (!r.meals.length || r.meals.includes('dinner') || r.meals.includes('lunch'))); if (!pool.length) break;
+    const r = pool[Math.floor(Math.random() * pool.length)]; used.add(r.id); planAdd(k, 'dinner', r.id); n++; }
+  toast(n ? `Planned ${n} dinner${n > 1 ? 's' : ''}` : 'Your week already has dinners'); planner();
+}
+function weekShop() {
+  const start = mondayOf(S.week || 0), p = getPlan(); const ids = [];
+  for (let i = 0; i < 7; i++) (p[dkey(addDays(start, i))] || []).forEach(m => byId[m.id] && ids.push(m.id));
+  if (!ids.length) { toast('Plan a meal first'); return; }
+  ids.forEach(id => addIngredients(byId[id], 1)); toast(`Added ${new Set(ids).size} dish${new Set(ids).size > 1 ? 'es' : ''} to your grocery list`); location.hash = '#grocery';
+}
+
+/* ---------- Pantry ---------- */
+const pantry = () => store.get('pantry', []);
+function pantryItems() { const t0 = new Date().setHours(0, 0, 0, 0); return pantry().map(x => ({ ...x, days: x.exp ? Math.round((new Date(x.exp + 'T00:00') - t0) / 864e5) : null })); }
+function pantryView() {
+  const items = pantryItems();
+  const groups = [...SECTIONS, OTHER].map(sec => [sec, items.map((x, i) => ({ ...x, i })).filter(x => sectionOf(x.n)[0] === sec[0])]).filter(([, l]) => l.length);
+  view.innerHTML = `<div class="page"><h1>Pantry</h1><p class="sub">What you already have at home. TimplaPH uses it in "What can I cook?" and warns you before things expire.</p>
+  <form class="qadd" data-qadd="pantry"><input name="t" type="text" placeholder="e.g. 2 kg bigas" aria-label="Add pantry item" autocomplete="off"><input name="e" type="date" aria-label="Expiry date (optional)"><button class="plus" aria-label="Add">+</button></form>
+  <div class="row"><a class="btn" href="#fridge">🧊 What can I cook?</a></div>
+  ${groups.length ? groups.map(([sec, l]) => `<section class="gsec"><div class="gh"><span>${sec[1]}</span><b>${sec[2]}</b><i>${l.length}</i></div><ul class="glist">${l.map(x => `<li><label><span>${esc(x.n)}</span>${x.days != null ? `<small class="${x.days <= 1 ? 'warn' : ''}">${x.days < 0 ? 'Expired' : x.days === 0 ? 'Expires today' : x.days === 1 ? 'Expires tomorrow' : 'Expires ' + new Date(x.exp + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>` : ''}</label><button data-pdel="${x.i}" aria-label="Remove">×</button></li>`).join('')}</ul></section>`).join('') :
+   '<div class="empty"><h2>Walang laman</h2>Add what is in your kitchen, then check what you can cook.</div>'}</div>`;
+}
+
 function favorites() {
   const list = R.filter(r => S.favs.has(r.id));
   view.innerHTML = `<div class="page" style="max-width:1240px"><h1>Saved recipes</h1>${syncNudge()}
    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>Wala pang naka-save</h2>Tap the heart on any dish to keep it here for later.<div class="row" style="justify-content:center"><a class="btn" href="#home">Browse recipes</a></div></div>`}</div>`;
 }
 function grocery() {
-  const g = store.get('grocery', []);
-  view.innerHTML = `<div class="page"><h1>Grocery list</h1>${syncNudge()}<p>Your palengke list. Add ingredients from any recipe, then tick them off while you shop.</p>
-  ${g.length ? `<ul class="glist">${g.map((it, i) => `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${i}" ${it.done ? 'checked' : ''} id="g${i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gdel="${i}" aria-label="Remove">×</button></li>`).join('')}</ul>
-   <div class="row"><button class="btn" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
-   `<div class="empty"><h2>Empty basket</h2>Open a recipe and tap “Add to grocery list”.</div>`}</div>`;
+  const g = store.get('grocery', []), n = g.filter(x => x.done).length;
+  const groups = [...SECTIONS, OTHER].map(sec => [sec, g.map((x, i) => ({ ...x, i })).filter(x => sectionOf(x.t)[0] === sec[0])]).filter(([, l]) => l.length);
+  view.innerHTML = `<div class="page"><h1>Grocery list</h1>${syncNudge()}<p class="sub">${g.length ? `${n} of ${g.length} bought` : 'Your palengke list.'}</p>
+  <form class="qadd" data-qadd="grocery"><input name="t" type="text" placeholder="Add items, e.g. 1 kg bigas" aria-label="Add an item" autocomplete="off"><button class="plus" aria-label="Add">+</button></form>
+  ${g.length ? groups.map(([sec, l]) => `<section class="gsec"><div class="gh"><span>${sec[1]}</span><b>${sec[2]}</b><i>${l.filter(x => !x.done).length}</i></div><ul class="glist">${l.map(it => `<li class="${it.done ? 'done' : ''}"><input type="checkbox" data-g="${it.i}" ${it.done ? 'checked' : ''} id="g${it.i}" style="width:22px;height:22px;accent-color:#1d5c38"><label for="g${it.i}"><span>${esc(it.t)}</span><small>${esc(it.from)}</small></label><button data-gdel="${it.i}" aria-label="Remove">×</button></li>`).join('')}</ul></section>`).join('') + `<div class="row"><button class="btn" data-gcopy>Copy list</button><button class="btn alt" data-gclear>Clear ticked items</button><button class="btn alt" data-gall>Clear all</button></div>` :
+   `<div class="empty"><h2>Empty basket</h2>Type an item above, open a recipe and tap “Add to grocery list”, or build a list from your <a href="#planner">meal planner</a>.</div>`}</div>`;
 }
 function support() {
   view.innerHTML = `<div class="page"><h1>Tip the dev, salamat!</h1>
@@ -376,6 +485,19 @@ document.addEventListener('click', e => {
   const st = !e.target.closest('button,a') && e.target.closest('.steps [data-step]'); if (st) return toggleStep(st);
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
   if (location.hash === '#account' && t.tagName === 'BUTTON') { e.preventDefault(); accountClick(d, t); return; }
+  if (d.cookrec) { location.hash = '#r-' + d.cookrec; setTimeout(() => cookMode(d.cookrec), 60); return; }
+  if (d.plan) { SHEET = { id: d.plan, day: dkey(new Date()), slot: defaultSlot(byId[d.plan]) }; sheet(); return; }
+  if (d.pickday) { SHEET = { day: d.pickday, slot: 'dinner' }; sheet(); return; }
+  if (d.sclose != null) { SHEET = null; sheet(); return; }
+  if (d.sday) { SHEET.day = d.sday; sheet(); return; }
+  if (d.sslot) { SHEET.slot = d.sslot; sheet(); return; }
+  if (d.sgo != null) { planAdd(SHEET.day, SHEET.slot, SHEET.id); toast('Added to ' + dayLabel(new Date(SHEET.day + 'T12:00'), 1)); SHEET = null; sheet(); if (location.hash === '#today' || location.hash === '#planner') route(); return; }
+  if (d.spick) { planAdd(SHEET.day, SHEET.slot, d.spick); SHEET = null; sheet(); toast('Meal added'); route(); return; }
+  if (d.unplan) { const [k, sl, mid] = d.unplan.split('|'), p = getPlan(); p[k] = (p[k] || []).filter(m => !(m.slot === sl && m.id === mid)); if (!p[k].length) delete p[k]; store.set('plan', p); planner(); return; }
+  if (d.week) { S.week = (S.week || 0) + +d.week; planner(); return; }
+  if (d.fillweek != null) { fillWeek(); return; }
+  if (d.weekshop != null) { weekShop(); return; }
+  if (d.pdel) { const l = pantry(); l.splice(+d.pdel, 1); store.set('pantry', l); pantryView(); return; }
   if (d.shuffle != null) { shuffle(); return; }
   if (d.pantry) { const f = new Set(store.get('fridge', [])); f.has(d.pantry) ? f.delete(d.pantry) : f.add(d.pantry); store.set('fridge', [...f]); t.classList.toggle('on', f.has(d.pantry)); t.setAttribute('aria-pressed', f.has(d.pantry)); fridgeResults(); return; }
   if (d.bud) { store.set('budget', +d.bud); budget(); return; }
@@ -396,7 +518,7 @@ document.addEventListener('click', e => {
   if (d.cstep != null) { const cid = $('.cook').dataset.id; d.cstep === 'end' ? (closeCook(), toast('Kain na! Enjoy your meal')) : cookMode(cid, +d.cstep); }
   if (d.rmphoto != null) { delete PHOTOS[id]; idbDo('readwrite', st => st.delete(id)).catch(() => {}); route(); }
   if (d.reset != null) { S.checks[id] = new Set(); S.done[id] = new Set(); saveTicks(); route(); }
-  if (d.grocery != null) { const r = byId[id], k = S.scale[id] || 1, g = store.get('grocery', []); r.ing.filter(l => !l.startsWith('## ')).forEach(l => { const { q, rest } = scaleLine(l, k), t = (q ? q + ' ' : '') + rest.trim(), same = g.find(x => !x.done && x.t === t); if (!same) g.push({ t, from: r.name, done: false }); else if (!same.from.split(', ').includes(r.name)) same.from += ', ' + r.name; }); store.set('grocery', g); toast('Added to your grocery list'); }
+  if (d.grocery != null) { addIngredients(byId[id], S.scale[id] || 1); toast('Added to your grocery list'); }
   const g = store.get('grocery', []);
   if (d.gdel) { g.splice(+d.gdel, 1); store.set('grocery', g); grocery(); }
   if (d.gclear != null) { store.set('grocery', g.filter(x => !x.done)); grocery(); }
@@ -413,11 +535,20 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') { S.q = t.value; renderGrid(); }
+  if (t.id === 'sq') sheetResults();
   if (t.id === 'fx') { store.set('fridgeX', t.value); fridgeResults(); }
   if (t.id === 'bud') { store.set('budget', Math.max(0, +t.value || 0)); document.querySelectorAll('[data-bud]').forEach(b => b.classList.toggle('on', +b.dataset.bud === +t.value)); budgetResults(); }
   if (t.id === 'note') { const n = store.get('notes', {}), id = location.hash.slice(3); t.value.trim() ? n[id] = t.value : delete n[id]; store.set('notes', n); }
 });
-document.addEventListener('submit', e => { e.preventDefault(); $('#grid')?.scrollIntoView({ behavior: 'smooth' }); $('#q')?.blur(); });
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-qadd]');
+  if (f) {
+    e.preventDefault(); const t = f.elements.t.value;
+    if (f.dataset.qadd === 'grocery') { if (addTyped(t, 'Added by me')) { toast('Added'); location.hash === '#grocery' ? grocery() : route(); } }
+    else if (t.trim()) { const l = pantry(); l.push({ n: t.trim(), exp: f.elements.e.value || '' }); store.set('pantry', l); pantryView(); }
+    return;
+  }
+  e.preventDefault(); $('#grid')?.scrollIntoView({ behavior: 'smooth' }); $('#q')?.blur(); });
 document.addEventListener('keydown', e => { const st = e.target.closest?.('.steps [data-step]'); if (st && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleStep(st); return; } const c = $('.cook'); if (!c) return; if (e.key === 'Escape') closeCook(); if (e.key === 'ArrowRight') c.querySelector('.next')?.click(); if (e.key === 'ArrowLeft') c.querySelector('.prev:not([disabled])')?.click(); });
 
 /* ---------- online menu ----------
@@ -629,7 +760,7 @@ async function startSync() {
 
 /* ---------- router ---------- */
 function route() {
-  const h = location.hash.slice(1) || 'home';
+  const h = location.hash.slice(1) || 'today';
   if (!h.startsWith('r-')) closeCook();
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (h.startsWith('r-') ? 'home' : h)));
   if (h.startsWith('r-')) recipe(h.slice(2));
@@ -638,18 +769,22 @@ function route() {
   else if (h === 'support' && TIPS) support();
   else if (h === 'about') about();
   else if (h === 'account') account();
+  else if (h === 'home') home();
+  else if (h === 'planner') planner();
+  else if (h === 'pantry') pantryView();
   else if (h === 'fridge') fridge();
   else if (h === 'budget') budget();
-  else home();
+  else today();
 }
 window.addEventListener('hashchange', () => { route(); if (!location.hash.startsWith('#r-')) window.scrollTo(0, 0); });
 
 /* Android back button: close cook mode, then go back a screen, then leave the app from the recipe list */
 AppP?.addListener('backButton', () => {
   if ($('.cook')) return closeCook();
-  const h = location.hash.slice(1) || 'home';
-  if (h !== 'home') return history.length > 1 ? history.back() : (location.hash = '#home');
-  AppP.exitApp();
+  const h = location.hash.slice(1) || 'today';
+  if (h === 'today') return AppP.exitApp();
+  if (['home', 'planner', 'grocery', 'pantry'].includes(h)) { location.hash = '#today'; return; }
+  history.length > 1 ? history.back() : (location.hash = '#today');
 });
 /* coming back to the app: look for new recipes and pull changes made on another phone */
 AppP?.addListener('resume', () => { if (R.length) checkMenu(false); if (USER) syncNow(true); });

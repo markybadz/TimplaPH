@@ -211,3 +211,34 @@ button{cursor:pointer}
 .budget input{flex:0 0 140px;min-width:0}.peso{font-size:20px}
 .budget .chips{margin:8px 0}
 .notes{margin-top:18px}.notes textarea{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical}
+/* v1.3: Today, planner, pantry, grocery sections */
+.sub{color:var(--soft);margin:0 0 12px}
+.tcard{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:16px;margin:14px 0}
+.thead{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-bottom:10px}
+.thead h2{font-size:20px;display:flex;align-items:center;gap:8px}.thead h2 svg{width:22px;height:22px;fill:none;stroke:var(--leaf);stroke-width:2;stroke-linecap:round}
+.thead a,.thead span{color:var(--leaf);font-weight:800;text-decoration:none}
+.meal{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--leaf2);border-radius:16px;padding:12px 14px;margin-top:8px}
+.meal a{text-decoration:none;color:var(--ink);flex:1}.meal small{display:block;text-transform:uppercase;letter-spacing:.04em;font-size:12px;color:var(--soft);font-weight:800}.meal b{font-size:18px}
+.qadd{display:flex;gap:8px;align-items:center;margin:8px 0 12px;flex-wrap:wrap}
+.qadd input{flex:1;min-width:150px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font-size:16px;min-height:46px}
+.qadd input[type=date]{flex:0 0 auto;min-width:0;border-radius:14px}
+.plus{width:46px;height:46px;border-radius:50%;border:0;background:var(--leaf);color:#fff;font-size:26px;font-weight:800;line-height:1;flex:0 0 auto}
+.soon{margin:4px 0}.quick{display:flex;flex-wrap:wrap;gap:8px}.quick a{background:var(--leaf2);color:var(--ink);text-decoration:none;font-weight:800;padding:10px 14px;border-radius:999px}
+.weeknav{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px}
+.pill2{width:44px;height:44px;border-radius:50%;border:0;background:var(--leaf2);color:var(--ink);font-size:24px;font-weight:800}
+.day{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:12px 14px;margin:10px 0;border:2px solid transparent}.day.today{border-color:var(--leaf)}
+.dh{display:flex;align-items:center;gap:8px}.dh b{flex:0 1 auto}.dh small{color:var(--soft);font-weight:700}.dh .plus{margin-left:auto;width:40px;height:40px;font-size:22px;background:var(--leaf2);color:var(--ink)}
+.tag{background:var(--leaf2);color:var(--leaf);font-weight:800;border-radius:999px;padding:3px 10px;font-size:13px}
+.pm{display:flex;align-items:center;justify-content:space-between;padding:6px 0 0}.pm a{color:var(--ink);text-decoration:none}.pm span{color:var(--soft);font-weight:700}.pm button{border:0;background:none;color:var(--soft);font-size:20px;min-width:40px;min-height:40px}
+.gsec{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:6px 14px 4px;margin:12px 0}
+.gh{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.gh span{font-size:24px}.gh b{flex:1;font-size:17px}.gh i{font-style:normal;background:var(--leaf2);border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px}
+.glist small.warn{color:var(--chili);font-weight:800}
+.planbtn{position:absolute;top:8px;right:56px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center}
+.planbtn svg{width:22px;height:22px;fill:none;stroke:var(--leaf);stroke-width:2;stroke-linecap:round}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sbody{background:var(--bg);width:min(560px,100%);max-height:85vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.sh h2{font-size:22px}
+.sbody .chips{margin:8px 0}.dayspick{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.dayspick .chip{white-space:nowrap}
+.sbody input[type=search]{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font-size:16px;min-height:46px;margin:8px 0}
+.srow{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;background:var(--card);border-radius:14px;padding:12px 14px;margin:6px 0;min-height:48px;color:var(--ink)}.srow small{color:var(--soft)}
+.tabbar a{font-size:11px}
