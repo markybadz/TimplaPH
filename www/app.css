@@ -202,3 +202,12 @@ button{cursor:pointer}
 .emailform input{font:inherit;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:46px}
 .syncnudge{display:flex;gap:12px;align-items:center;background:var(--leaf2);border-radius:16px;padding:12px 16px;margin:4px 0 18px;text-decoration:none;color:var(--ink);font-size:15px}
 .syncnudge b{display:block}
+/* v1.3: fridge matcher, budget, notes, shuffle */
+.heroacts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.heroacts .btn{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);min-height:44px;padding:8px 14px}
+.match{margin-top:6px;font-size:13px;color:var(--soft);font-weight:700}
+.fx,.budget label{display:flex;align-items:center;gap:10px;margin:14px 0;font-weight:800;flex-wrap:wrap}
+.fx input,.budget input{flex:1;min-width:180px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+.budget input{flex:0 0 140px;min-width:0}.peso{font-size:20px}
+.budget .chips{margin:8px 0}
+.notes{margin-top:18px}.notes textarea{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical}

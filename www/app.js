@@ -96,17 +96,17 @@ function filtered() {
   else list.sort((a, b) => a.name.localeCompare(b.name));
   return list;
 }
-function card(r) {
+function card(r, extra) {
   return `<div class="card"><a class="cardlink" href="#r-${r.id}">${imgOf(r)}
     <div class="body"><h3>${esc(r.name)}</h3>${r.local && r.local !== r.name ? `<div class="local">${esc(r.local)}</div>` : ''}
-    <div class="meta"><span>${mins(total(r))}${r.wait ? ' + ' + esc(r.wait) : ''}</span><span>Serves ${esc(r.servesText)}</span></div></div></a>
+    <div class="meta"><span>${mins(total(r))}${r.wait ? ' + ' + esc(r.wait) : ''}</span><span>Serves ${esc(r.servesText)}</span></div>${extra ? `<div class="match">${extra}</div>` : ''}</div></a>
     ${r.src.length ? '<span class="badge web">Web pick</span>' : r.region ? `<span class="badge">${esc(r.region)}</span>` : ''}
     <button class="fav ${S.favs.has(r.id) ? 'on' : ''}" data-fav="${r.id}" aria-label="Save ${esc(r.name)}" aria-pressed="${S.favs.has(r.id)}">${heart()}</button></div>`;
 }
 const CAT_PICK = { all: 'kare-kare', meat: 'lechon-kawali', poultry: 'chicken-adobo', seafood: 'daing-na-bangus', soups: 'sinigang-na-baboy', vegetables: 'pinakbet', 'rice-noodles': 'pancit-luglug', appetizers: 'lumpiang-shanghai', desserts: 'halo-halo', basics: 'achara' };
 function catImg(k) {
   const want = CAT_PICK[k], r = (PH[want] && byId[want]) || R.find(x => (k === 'all' || x.cat === k) && PH[x.id]);
-  return r ? `<img class="catart" src="${esc(dishSrc(r.id))}" alt=""" loading="lazy" style="object-fit:cover">` : (k === 'all' ? dishArt({ id: 'all', cat: 'poultry', art: 'plate', color: '#5a3a22', name: 'all' }, 'catart') : catArt(k));
+  return r ? `<img class="catart" src="${esc(dishSrc(r.id))}" alt="" loading="lazy" style="object-fit:cover">` : (k === 'all' ? dishArt({ id: 'all', cat: 'poultry', art: 'plate', color: '#5a3a22', name: 'all' }, 'catart') : catArt(k));
 }
 function dishOfDay() { const d = new Date(); const n = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate(); const main = R.filter(r => r.cat !== 'basics' && PH[r.id]).length ? R.filter(r => r.cat !== 'basics' && PH[r.id]) : R.filter(r => r.cat !== 'basics'); return main[n % main.length]; }
 
@@ -117,6 +117,7 @@ function home() {
     <h1>Lutong-bahay, <em>made easy.</em></h1>
     <p>${R.length} Filipino recipes, from adobo to halo-halo, with step timers, servings you can scale and tips from a very hungry home cook.</p>
     <form class="search" id="sf" role="search"><input id="q" type="search" placeholder="Search adobo, sinigang, ube…" value="${esc(S.q)}" aria-label="Search recipes"><button>Hanapin</button></form>
+    <div class="heroacts"><a class="btn" href="#fridge">What's in my fridge?</a><a class="btn" href="#budget">Target budget</a><button class="btn" data-shuffle>Surprise me</button></div>
     <div class="stats"><span>${R.filter(r => !r.src.length).length} from the cookbook</span><span>${R.filter(r => r.src.length).length} web picks</span><span>${S.favs.size} saved</span></div>
   </div><a class="heroart" href="#r-${pick.id}">${imgOf(pick)}<span>Ulam of the day: ${esc(pick.name)}</span></a></section>
   <section class="band">
@@ -163,6 +164,7 @@ function recipe(id) {
     <section class="panel"><h2>Sangkap <span class="scale"><button data-sc="-1" aria-label="Fewer servings">−</button><output>${k === 1 ? '1×' : (Math.round(k * 100) / 100) + '×'}</output><button data-sc="1" aria-label="More servings">+</button></span></h2>
       <ul class="ing">${ing}</ul><button class="addg" data-grocery>Add to grocery list</button>${checks.size || done.size ? '<button class="btn alt reset" data-reset>Untick everything</button>' : ''}</section>
     <section class="panel"><h2>Paraan ng pagluluto</h2><p class="hint">Tap a step to mark it done.</p><ol class="steps">${steps}</ol>
+      <div class="notes"><h3>My notes</h3><textarea id="note" rows="3" placeholder="Less sugar? More sili? Write it here. Stays on this phone." aria-label="My notes for ${esc(r.name)}">${esc(store.get('notes', {})[id] || '')}</textarea></div>
       ${r.tip ? `<div class="tip"><b>Kitchen tip</b><br>${esc(r.tip)}</div>` : ''}
       ${r.pairs.length ? `<h3 style="margin-top:18px">Goes well with</h3><div class="pairs">${r.pairs.map(p => `<a class="chip" href="#r-${p}">${esc(byId[p].name)}</a>`).join('')}</div>` : ''}
       <p class="credit">${r.src.length ? 'Recipe researched from: ' + r.src.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(', ') + '. Method rewritten in our own words.' : 'Ingredients adapted from <i>The Filipino Cookbook</i> by Miki Garcia (Tuttle Publishing). Method, intro and tips written in our own words.'}</p>
@@ -172,6 +174,88 @@ function recipe(id) {
   window.scrollTo(0, 0);
 }
 function cupSvg() { return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#f4b41a"/><path d="M12 18h20v9a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="#fff"/><path d="M32 21h3a3.5 3.5 0 0 1 0 7h-3" stroke="#fff" stroke-width="3" fill="none"/><path d="M18 9c0 3 3 3 3 6M24 9c0 3 3 3 3 6" stroke="#7a3b1e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`; }
+
+
+/* ---------- fridge matcher ---------- */
+const PANTRY = [
+  ['chicken', 'Manok', 'chicken'], ['pork', 'Baboy', 'pork|liempo|belly|ham|bacon|chorizo|longganisa'], ['beef', 'Baka', 'beef|brisket|sirloin|oxtail|tripe|shank'],
+  ['fish', 'Isda', 'fish|bangus|milkfish|tilapia|galunggong|tuna|squid|mackerel'], ['shrimp', 'Hipon', 'shrimp|prawn|crab|mussel|clam'], ['egg', 'Itlog', 'egg'],
+  ['rice', 'Kanin', 'rice'], ['noodles', 'Pansit', 'noodle|pancit|bihon|sotanghon|canton|macaroni|spaghetti|pasta'], ['garlic', 'Bawang', 'garlic'],
+  ['onion', 'Sibuyas', 'onion|shallot|scallion'], ['tomato', 'Kamatis', 'tomato'], ['soy', 'Toyo', 'soy sauce'], ['vinegar', 'Suka', 'vinegar'],
+  ['gata', 'Gata', 'coconut milk|coconut cream|gata'], ['potato', 'Patatas', 'potato'], ['carrot', 'Karot', 'carrot'], ['cabbage', 'Repolyo', 'cabbage|pechay|bok choy'],
+  ['greens', 'Kangkong', 'kangkong|spinach|malunggay|water spinach|sitaw|string bean|green bean'], ['eggplant', 'Talong', 'eggplant|talong|okra|squash|kalabasa|ampalaya|bitter melon'],
+  ['tofu', 'Tokwa', 'tofu|tokwa'], ['banana', 'Saging', 'banana|saba'], ['mango', 'Mangga', 'mango'], ['ube', 'Ube / kamote', 'ube|sweet potato|kamote|cassava|gabi|taro'], ['milk', 'Gatas', 'milk|cream|cheese|butter'],
+  ['flour', 'Harina', 'flour|cornstarch|bread']];
+const STAPLE = /\b(salt|pepper|water|oil|sugar|ice|msg|asin|tubig)\b/i;
+const lineName = l => scaleLine(l, 1).rest.replace(/^\s*(g|kg|ml|l|cm|cups?|tbsp|tsp|cans?|packs?|pieces?|cloves?|medium|large|small|whole)\b\s*(of\s+)?/i, '').replace(/\(.*?\)/g, '').split(',')[0].trim();
+function fridgeScore(r, terms) {
+  const lines = r.ing.filter(l => !l.startsWith('## ')); let have = 0, hits = 0; const miss = [];
+  for (const l of lines) { const n = norm(l), hit = terms.some(t => t.test(n)); if (hit) hits++; if (hit || STAPLE.test(l)) have++; else miss.push(lineName(l)); }
+  return { have, hits, total: lines.length, miss };
+}
+function fridgeTerms() {
+  const sel = new Set(store.get('fridge', [])), extra = store.get('fridgeX', '');
+  const t = PANTRY.filter(p => sel.has(p[0])).map(p => new RegExp('\\b(' + p[2] + ')', 'i'));
+  norm(extra).split(/[,;\n]+/).map(x => x.trim()).filter(x => x.length >= 3).forEach(x => t.push(new RegExp('\\b' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')));
+  return t;
+}
+function fridgeResults() {
+  const terms = fridgeTerms(), out = $('#fres'); if (!out) return;
+  if (!terms.length) { out.innerHTML = '<div class="empty">Tap what you have at home and the best dishes show up here.</div>'; return; }
+  const list = R.map(r => ({ r, s: fridgeScore(r, terms) })).filter(x => x.s.hits > 0)
+    .sort((a, b) => a.s.miss.length - b.s.miss.length || (a.r.cat === 'basics') - (b.r.cat === 'basics') || (b.s.have / b.s.total) - (a.s.have / a.s.total) || a.r.name.localeCompare(b.r.name)).slice(0, 30);
+  out.innerHTML = list.length ? `<div class="grid">${list.map(({ r, s }) => card(r, s.miss.length ? `You have ${s.total - s.miss.length} of ${s.total}. Need: ${esc(s.miss.slice(0, 3).join(', '))}${s.miss.length > 3 ? ' +' + (s.miss.length - 3) + ' more' : ''}` : 'You have everything!')).join('')}</div>` : '<div class="empty">Nothing matches yet. Try adding another ingredient.</div>';
+}
+function fridge() {
+  const sel = new Set(store.get('fridge', []));
+  view.innerHTML = `<div class="page" style="max-width:1240px"><h1>What's in my fridge?</h1><p>Tap what you have. We rank dishes by how few extra things you need to buy. Salt, pepper, oil, sugar and water are assumed.</p>
+  <div class="chips">${PANTRY.map(p => `<button class="chip ${sel.has(p[0]) ? 'on' : ''}" data-pantry="${p[0]}" aria-pressed="${sel.has(p[0])}">${esc(p[1])}</button>`).join('')}</div>
+  <label class="fx">Anything else? <input id="fx" type="text" placeholder="e.g. hotdog, sayote, tuyo" value="${esc(store.get('fridgeX', ''))}"></label>
+  <h2 style="margin:16px 0 8px">Best matches</h2><div id="fres"></div></div>`;
+  fridgeResults();
+}
+
+/* ---------- target budget ----------
+   Rough peso estimate from the ingredient list: meats and fish are priced per kilo from the
+   amount in the recipe, everything else is a typical Philippine wet-market price per recipe line.
+   Real prices change by place and week, so this is only a guide. */
+const KILO = [[/shrimp|prawn|hipon/i, 450], [/crab|alimango|alimasag/i, 500], [/squid|pusit|mussel|tahong|clam/i, 300], [/bangus|milkfish|tilapia|galunggong|fish|isda|tuna/i, 240],
+  [/beef|baka|brisket|oxtail|tripe|shank|sirloin/i, 480], [/pork|baboy|liempo|belly|ham\b|bacon|chorizo|longganisa|hotdog/i, 340], [/chicken|manok/i, 200], [/liver|atay/i, 180]];
+const FLAT = [[/rice|bigas/i, 25], [/noodle|pancit|bihon|sotanghon|canton|macaroni|spaghetti|pasta/i, 40], [/coconut (milk|cream)|gata|condensed|evaporated|cheese|butter|cream/i, 45], [/egg|itlog/i, 12],
+  [/tofu|tokwa/i, 25], [/flour|cornstarch|bread|wrapper/i, 20], [/mayonnaise|ketchup|oyster sauce|bagoong|fish sauce|patis|soy sauce|vinegar|banana ketchup/i, 8], [/mango|banana|saba|ube|kamote|cassava|gabi|jackfruit|langka|pineapple/i, 30],
+  [/garlic|onion|ginger|tomato|chil|sili|lemon|calamansi|lime/i, 12]];
+function kilos(l) {
+  const m = l.match(new RegExp(NUM + '\\s*(kg|kilos?|g|grams?|lbs?|pounds?)\\b', 'i')); if (!m) return 0.4;
+  const n = val(m[1]), u = m[2].toLowerCase(); return u.startsWith('k') ? n : u.startsWith('g') ? n / 1000 : n * 0.454;
+}
+function estCost(r) {
+  let sum = 0;
+  for (const l of r.ing) {
+    if (l.startsWith('## ') || STAPLE.test(l) && !/oil\s*for/i.test(l)) continue;
+    const k = KILO.find(x => x[0].test(l)), f = FLAT.find(x => x[0].test(l));
+    sum += k ? k[1] * kilos(l) : f ? f[1] : 15;
+  }
+  return Math.max(10, Math.round(sum / 5) * 5);
+}
+function budget() {
+  const b = store.get('budget', 300), per = store.get('budgetPer', false);
+  view.innerHTML = `<div class="page" style="max-width:1240px"><h1>Target budget</h1><p>Set how many pesos you want to spend on the ulam and see dishes that should fit. These are rough estimates from typical palengke prices. Your market will differ.</p>
+  <div class="budget"><label>Budget <span class="peso">₱</span><input id="bud" type="number" inputmode="numeric" min="0" step="10" value="${b}"></label>
+   <div class="chips">${[100, 200, 300, 500, 800].map(x => `<button class="chip ${x === b ? 'on' : ''}" data-bud="${x}">₱${x}</button>`).join('')}</div>
+   <div class="chips"><button class="chip ${per ? '' : 'on'}" data-budper="0">Whole dish</button><button class="chip ${per ? 'on' : ''}" data-budper="1">Per serving</button></div></div>
+  <h2 id="bcount" style="margin:16px 0 8px"></h2><div id="bres"></div></div>`;
+  budgetResults();
+}
+function budgetResults() {
+  const b = +store.get('budget', 300), per = store.get('budgetPer', false), out = $('#bres'); if (!out) return;
+  const list = R.filter(r => r.cat !== 'basics').map(r => ({ r, c: per ? estCost(r) / Math.max(1, r.serves) : estCost(r) })).filter(x => x.c <= b).sort((x, y) => y.c - x.c || x.r.name.localeCompare(y.r.name));
+  $('#bcount').textContent = `${list.length} dish${list.length === 1 ? '' : 'es'} within ₱${b}${per ? ' per serving' : ''}`;
+  out.innerHTML = list.length ? `<div class="grid">${list.map(({ r, c }) => card(r, `About ₱${Math.round(c / 5) * 5 || 5}${per ? ' per serving' : ''}${per ? '' : ' · ' + esc(r.servesText)}`)).join('')}</div>` : '<div class="empty">Nothing fits that budget. Try a higher amount.</div>';
+}
+function shuffle() {
+  const list = filtered().filter(r => r.cat !== 'basics'); const pool = list.length ? list : R.filter(r => r.cat !== 'basics');
+  location.hash = '#r-' + pool[Math.floor(Math.random() * pool.length)].id;
+}
 
 function favorites() {
   const list = R.filter(r => S.favs.has(r.id));
@@ -234,6 +318,11 @@ function keepAwake(on) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('.cook')) keepAwake(true); });
 function closeCook() { const open = $('.cook'); open?.remove(); if (open) keepAwake(false); }
 
+/* swipe left or right in cook mode to change step */
+let sx = null;
+document.addEventListener('touchstart', e => { sx = e.target.closest('.cook .cs') ? e.touches[0].clientX : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; const c = $('.cook'); if (c && Math.abs(dx) > 70) c.querySelector(dx < 0 ? '.next' : '.prev:not([disabled])')?.click(); }, { passive: true });
+
 /* ---------- timers ---------- */
 const T = []; let ac = null;
 function beep() {
@@ -287,6 +376,10 @@ document.addEventListener('click', e => {
   const st = !e.target.closest('button,a') && e.target.closest('.steps [data-step]'); if (st) return toggleStep(st);
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
   if (location.hash === '#account' && t.tagName === 'BUTTON') { e.preventDefault(); accountClick(d, t); return; }
+  if (d.shuffle != null) { shuffle(); return; }
+  if (d.pantry) { const f = new Set(store.get('fridge', [])); f.has(d.pantry) ? f.delete(d.pantry) : f.add(d.pantry); store.set('fridge', [...f]); t.classList.toggle('on', f.has(d.pantry)); t.setAttribute('aria-pressed', f.has(d.pantry)); fridgeResults(); return; }
+  if (d.bud) { store.set('budget', +d.bud); budget(); return; }
+  if (d.budper != null) { store.set('budgetPer', d.budper === '1'); budget(); return; }
   if (d.menucheck != null) { checkMenu(true); return; }
   if (d.fav) { e.preventDefault(); toggleFav(d.fav); location.hash.startsWith('#r-') ? route() : (t.classList.toggle('on'), t.setAttribute('aria-pressed', S.favs.has(d.fav)), location.hash === '#favorites' && favorites()); return; }
   if (d.cat) { S.cat = d.cat; store.set('cat', S.cat); document.querySelectorAll('.cat').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-pressed', b === t); }); renderGrid(); }
@@ -303,7 +396,7 @@ document.addEventListener('click', e => {
   if (d.cstep != null) { const cid = $('.cook').dataset.id; d.cstep === 'end' ? (closeCook(), toast('Kain na! Enjoy your meal')) : cookMode(cid, +d.cstep); }
   if (d.rmphoto != null) { delete PHOTOS[id]; idbDo('readwrite', st => st.delete(id)).catch(() => {}); route(); }
   if (d.reset != null) { S.checks[id] = new Set(); S.done[id] = new Set(); saveTicks(); route(); }
-  if (d.grocery != null) { const r = byId[id], k = S.scale[id] || 1, g = store.get('grocery', []); r.ing.filter(l => !l.startsWith('## ')).forEach(l => { const { q, rest } = scaleLine(l, k); g.push({ t: (q ? q + ' ' : '') + rest.trim(), from: r.name, done: false }); }); store.set('grocery', g); toast('Added to your grocery list'); }
+  if (d.grocery != null) { const r = byId[id], k = S.scale[id] || 1, g = store.get('grocery', []); r.ing.filter(l => !l.startsWith('## ')).forEach(l => { const { q, rest } = scaleLine(l, k), t = (q ? q + ' ' : '') + rest.trim(), same = g.find(x => !x.done && x.t === t); if (!same) g.push({ t, from: r.name, done: false }); else if (!same.from.split(', ').includes(r.name)) same.from += ', ' + r.name; }); store.set('grocery', g); toast('Added to your grocery list'); }
   const g = store.get('grocery', []);
   if (d.gdel) { g.splice(+d.gdel, 1); store.set('grocery', g); grocery(); }
   if (d.gclear != null) { store.set('grocery', g.filter(x => !x.done)); grocery(); }
@@ -317,7 +410,13 @@ document.addEventListener('change', e => {
   if (t.id === 'sort') { S.sort = t.value; renderGrid(); }
   if (t.id === 'ph' && t.files[0]) savePhoto(id, t.files[0]);
 });
-document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; renderGrid(); } });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { S.q = t.value; renderGrid(); }
+  if (t.id === 'fx') { store.set('fridgeX', t.value); fridgeResults(); }
+  if (t.id === 'bud') { store.set('budget', Math.max(0, +t.value || 0)); document.querySelectorAll('[data-bud]').forEach(b => b.classList.toggle('on', +b.dataset.bud === +t.value)); budgetResults(); }
+  if (t.id === 'note') { const n = store.get('notes', {}), id = location.hash.slice(3); t.value.trim() ? n[id] = t.value : delete n[id]; store.set('notes', n); }
+});
 document.addEventListener('submit', e => { e.preventDefault(); $('#grid')?.scrollIntoView({ behavior: 'smooth' }); $('#q')?.blur(); });
 document.addEventListener('keydown', e => { const st = e.target.closest?.('.steps [data-step]'); if (st && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleStep(st); return; } const c = $('.cook'); if (!c) return; if (e.key === 'Escape') closeCook(); if (e.key === 'ArrowRight') c.querySelector('.next')?.click(); if (e.key === 'ArrowLeft') c.querySelector('.prev:not([disabled])')?.click(); });
 
@@ -539,6 +638,8 @@ function route() {
   else if (h === 'support' && TIPS) support();
   else if (h === 'about') about();
   else if (h === 'account') account();
+  else if (h === 'fridge') fridge();
+  else if (h === 'budget') budget();
   else home();
 }
 window.addEventListener('hashchange', () => { route(); if (!location.hash.startsWith('#r-')) window.scrollTo(0, 0); });
