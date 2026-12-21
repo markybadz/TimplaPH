@@ -7,7 +7,7 @@ const MEALS = [['breakfast', 'Almusal'], ['lunch', 'Tanghalian'], ['dinner', 'Ha
 /* native plugins (Capacitor); all are optional so the web preview still works */
 const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform()), PLATFORM = (CAP && CAP.getPlatform && CAP.getPlatform()) || 'web';
 const plug = n => { try { return NATIVE && CAP.isPluginAvailable(n) ? CAP.registerPlugin(n) : null; } catch { return null; } };
-const AppP = plug('App'), Notif = plug('LocalNotifications'), Awake = plug('KeepAwake');
+const AppP = plug('App'), Notif = plug('LocalNotifications'), Awake = plug('KeepAwake'), FSys = plug('Filesystem'), ShareP = plug('Share');
 const TIPS = PLATFORM !== 'ios'; /* App Store requires in-app purchase for tips, so the tip jar is Android and web only */
 const QUICK = [['quick', 'Under 30 min'], ['spicy', 'Maanghang'], ['web', 'New from the web']];
 const $ = (s, el = document) => el.querySelector(s);
@@ -186,7 +186,7 @@ function recipe(id) {
     <a class="pill back" href="#home" aria-label="Back to recipes">← Recipes</a>
     <div class="rtools"><label class="pill" for="ph">${photo(id) ? 'Change photo' : 'Add your photo'}</label><input id="ph" type="file" accept="image/*" hidden>
       ${photo(id) ? '<button class="pill" data-rmphoto>Remove photo</button>' : ''}
-      ${r.mine ? `<a class="pill" href="#edit-${id}">Edit</a>` : ''}<button class="pill" data-plan="${id}">Plan</button>
+      <button class="pill" data-pdf1="${id}">PDF</button>${r.mine ? `<a class="pill" href="#edit-${id}">Edit</a>` : ''}<button class="pill" data-plan="${id}">Plan</button>
       <button class="pill" data-coll="${id}">Collect</button>
       <button class="pill ${S.favs.has(id) ? 'on' : ''}" data-fav="${id}">${S.favs.has(id) ? 'Saved' : 'Save'}</button></div></div>
   <div class="rhead"><div class="rcard">
@@ -430,7 +430,7 @@ function today() {
   <section class="tcard"><a class="thead" href="#grocery"><h2>🛍️ Grocery list</h2><span>${g.length} to buy ›</span></a>
    <form class="qadd" data-qadd="grocery"><input name="t" type="text" placeholder="Add to list, e.g. 1 kg bigas" aria-label="Add to grocery list" autocomplete="off"><button class="plus" aria-label="Add">+</button></form></section>
   ${soon.length ? `<section class="tcard"><a class="thead" href="#pantry"><h2>⚠️ Use soon</h2><span>${pantryItems().length} in pantry ›</span></a>${soon.slice(0, 4).map(x => `<p class="soon"><b>${esc(x.n)}</b> · ${x.days < 0 ? 'expired' : x.days === 0 ? 'expires today' : x.days === 1 ? 'expires tomorrow' : 'expires in ' + x.days + ' days'}</p>`).join('')}<a class="btn alt" href="#fridge">What can I cook with it?</a></section>` : ''}
-  <section class="tcard quick"><a href="#fridge">🧊 What's in my fridge?</a><a href="#budget">💰 Target budget</a><a href="#wheel">🎡 Spin the wheel</a><a href="#addrecipe">＋ Add my recipe</a><a href="#favorites">♥ Saved</a><a href="#links">🔗 My links</a><a href="#about">ℹ️ About</a>${TIPS ? '<a href="#support">☕ Tip the dev</a>' : ''}</section></div>`;
+  <section class="tcard quick"><a href="#fridge">🧊 What's in my fridge?</a><a href="#budget">💰 Target budget</a><a href="#wheel">🎡 Spin the wheel</a><a href="#pdf">📄 PDF cookbook</a><a href="#addrecipe">＋ Add my recipe</a><a href="#favorites">♥ Saved</a><a href="#links">🔗 My links</a><a href="#about">ℹ️ About</a>${TIPS ? '<a href="#support">☕ Tip the dev</a>' : ''}</section></div>`;
 }
 
 /* ---------- Planner ---------- */
@@ -505,12 +505,162 @@ function pantryView() {
    '<div class="empty"><h2>Walang laman</h2>Add what is in your kitchen, then check what you can cook.</div>'}</div>`;
 }
 
+
+/* ---------- PDF cookbook ----------
+   Builds the PDF inside the app (no server): A4 pages, built-in Helvetica fonts, dish photos as JPEG,
+   photo credits and recipe sources kept. On the phone it is saved to the app's cache and handed to the
+   share sheet (Save to Drive, Print, WhatsApp...). In a browser it downloads. */
+const HW_R = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HW_B = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const WINANSI = { 0x2013: 0x96, 0x2014: 0x97, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2026: 0x85, 0x2009: 0x20, 0x202F: 0x20, 0x2212: 0x2D };
+const WA_W = { 0x96: 556, 0x97: 1000, 0x91: 222, 0x92: 222, 0x93: 333, 0x94: 333, 0x95: 350, 0x85: 1000 };
+/* text -> WinAnsi bytes (peso sign and anything the built-in fonts lack becomes plain text or is dropped) */
+function waBytes(str) {
+  const out = []; for (const ch of String(str).replace(/₱/g, 'PHP ').replace(/→/g, '->').replace(/\s+/g, ' ')) {
+    let c = ch.codePointAt(0); if (WINANSI[c]) c = WINANSI[c]; if (c >= 32 && c < 127 || c >= 0xA0 && c <= 0xFF || c === 0x96 || c === 0x97 || c === 0x91 || c === 0x92 || c === 0x93 || c === 0x94 || c === 0x95 || c === 0x85) out.push(c); }
+  return out;
+}
+const pdfW = (b, size, bold) => b.reduce((a, c) => a + ((c >= 32 && c < 127 ? (bold ? HW_B : HW_R)[c - 32] : WA_W[c] || 556)), 0) * size / 1000;
+const bytesStr = b => b.map(c => String.fromCharCode(c)).join('');
+function pdfWrap(text, size, maxW, bold) {
+  const words = waBytes(text), lines = []; let cur = [], curW = 0; const spaceW = pdfW([32], size, bold);
+  const parts = []; let w = []; for (const c of words) { if (c === 32) { if (w.length) parts.push(w); w = []; } else w.push(c); } if (w.length) parts.push(w);
+  for (let wd of parts) {
+    let ww = pdfW(wd, size, bold);
+    while (ww > maxW) { /* very long word (a link): break it */ let k = 1; while (k < wd.length && pdfW(wd.slice(0, k + 1), size, bold) <= maxW - curW - (cur.length ? spaceW : 0)) k++; if (cur.length && curW + spaceW + pdfW(wd.slice(0, k), size, bold) > maxW) { lines.push(cur); cur = []; curW = 0; k = 1; while (k < wd.length && pdfW(wd.slice(0, k + 1), size, bold) <= maxW) k++; } cur = cur.concat(cur.length ? [32] : [], wd.slice(0, k)); curW = pdfW(cur, size, bold); lines.push(cur); cur = []; curW = 0; wd = wd.slice(k); ww = pdfW(wd, size, bold); }
+    if (!wd.length) continue;
+    if (cur.length && curW + spaceW + ww > maxW) { lines.push(cur); cur = []; curW = 0; }
+    cur = cur.concat(cur.length ? [32] : [], wd); curW = pdfW(cur, size, bold);
+  }
+  if (cur.length) lines.push(cur); return lines;
+}
+const PDFC = { green: [.114, .361, .22], mango: [.957, .706, .102], ink: [.12, .16, .13], soft: [.38, .42, .39], pale: [.9, .95, .91], cream: [1, .97, .88], white: [1, 1, 1] };
+const f2 = n => (Math.round(n * 100) / 100).toString();
+function pdfPage(doc) {
+  const pg = { ops: [], im: [] }; doc.pages.push(pg);
+  pg.text = (x, y, bytes, size, font, col) => pg.ops.push(`${col.map(f2).join(' ')} rg BT /${font} ${size} Tf ${f2(x)} ${f2(y)} Td (${bytesStr(bytes).replace(/[\\()]/g, m => '\\' + m).replace(/[\x80-\xff]/g, m => '\\' + m.charCodeAt(0).toString(8))}) Tj ET`);
+  pg.rect = (x, y, w, h, col) => pg.ops.push(`${col.map(f2).join(' ')} rg ${f2(x)} ${f2(y)} ${f2(w)} ${f2(h)} re f`);
+  pg.line = (x1, y1, x2, y2, col, wd) => pg.ops.push(`${col.map(f2).join(' ')} RG ${wd || .8} w ${f2(x1)} ${f2(y1)} m ${f2(x2)} ${f2(y2)} l S`);
+  pg.image = (idx, x, y, w, h) => { if (!pg.im.includes(idx)) pg.im.push(idx); pg.ops.push(`q ${f2(w)} 0 0 ${f2(h)} ${f2(x)} ${f2(y)} cm /Im${idx} Do Q`); };
+  return pg;
+}
+const PW = 595, PH_ = 842, PM = 48, CW = PW - PM * 2;
+function recipeToPdf(doc, r, img) {
+  let pg, y;
+  const head = () => { pg = pdfPage(doc); pg.rect(0, PH_ - 26, PW, 26, PDFC.green); pg.text(PM, PH_ - 17, waBytes('TimplaPH'), 11, 'F2', PDFC.white); pg.text(PW - PM - pdfW(waBytes(r.name.slice(0, 40)), 9, false), PH_ - 17, waBytes(r.name.slice(0, 40)), 9, 'F1', PDFC.white); y = PH_ - 26 - 34; };
+  const ensure = h => { if (y - h < PM + 24) head(); };
+  const para = (text, size, font, col, lead, x0, maxW) => { for (const ln of pdfWrap(text, size, maxW || CW, font === 'F2')) { ensure(lead); pg.text(x0 || PM, y, ln, size, font, col); y -= lead; } };
+  head(); const start = doc.pages.length - 1;
+  para(r.name, 24, 'F2', PDFC.green, 29);
+  const sub = [r.local && r.local !== r.name ? r.local : '', r.region].filter(Boolean).join(' · '); if (sub) para(sub, 12, 'F3', PDFC.soft, 16);
+  const d = dietOf(r), tags = [d.has('vegan') ? 'Vegan' : d.has('vegetarian') ? 'Vegetarian' : '', d.has('meat') ? 'Has meat' : '', d.has('seafood') ? 'Has seafood' : ''].filter(Boolean);
+  y -= 4; para(`Prep ${mins(r.prep || 0)}  |  Cook ${r.cook ? mins(r.cook) : 'none'}${r.wait ? '  |  ' + r.wait : ''}  |  Serves ${r.servesText}  |  About PHP ${estCost(r)}${tags.length ? '  |  ' + tags.join(', ') : ''}`, 10, 'F2', PDFC.green, 14); y -= 6;
+  if (img) { const h = CW * img.h / img.w; ensure(h + 8); pg.image(img.idx, PM, y - h, CW, h); y -= h + 12; }
+  if (r.intro) { para(r.intro, 11, 'F3', PDFC.ink, 15); y -= 6; }
+  const h2 = t => { ensure(40); y -= 6; pg.text(PM, y, waBytes(t), 14, 'F2', PDFC.green); pg.line(PM, y - 4, PW - PM, y - 4, PDFC.mango, 1.5); y -= 20; };
+  h2('Ingredients (sangkap)');
+  for (const l of r.ing) { if (l.startsWith('## ')) { y -= 3; para(l.slice(3), 10.5, 'F2', PDFC.soft, 14); continue; } const ls = pdfWrap(l, 11, CW - 14, false); ensure(14 * ls.length); pg.text(PM + 2, y, [0x95], 11, 'F1', PDFC.green); ls.forEach(ln => { pg.text(PM + 14, y, ln, 11, 'F1', PDFC.ink); y -= 14; }); }
+  h2('Method (paraan ng pagluluto)');
+  r.steps.forEach((st, i) => { const ls = pdfWrap(st, 11, CW - 22, false); ensure(15 * Math.min(ls.length, 3)); pg.text(PM, y, waBytes((i + 1) + '.'), 11, 'F2', PDFC.green); ls.forEach(ln => { ensure(15); pg.text(PM + 22, y, ln, 11, 'F1', PDFC.ink); y -= 15; }); y -= 3; });
+  if (r.tip) { const ls = pdfWrap('Kitchen tip: ' + r.tip, 10.5, CW - 20, false), h = ls.length * 14 + 14; ensure(h + 6); pg.rect(PM, y - h + 8, CW, h, PDFC.cream); let ty = y - 6; ls.forEach(ln => { pg.text(PM + 10, ty, ln, 10.5, 'F1', PDFC.ink); ty -= 14; }); y -= h + 8; }
+  y -= 4;
+  const c = PH[r.id], credit = [];
+  if (r.mine) credit.push('Added by you.'); else if (r.src.length) credit.push('Recipe researched from: ' + r.src.join(', ') + '. Method rewritten in our own words.'); else credit.push('Ingredients adapted from The Filipino Cookbook by Miki Garcia (Tuttle Publishing). Method, intro and tips written in our own words.');
+  if (img && photo(r.id)) credit.push('Photo: yours.'); else if (img && c) credit.push(c.own ? 'Photo: TimplaPH.' : `Photo: ${c.title} by ${c.author}, ${c.license}, via ${c.via || 'Wikimedia Commons'}${c.page ? ' (' + c.page + ')' : ''}. Photos show the dish in general and may differ from this recipe.`);
+  if (tags.includes('Vegan') || tags.includes('Vegetarian')) credit.push('Vegan and vegetarian tags are worked out from the ingredient list. Check labels of store-bought sauces, wrappers and stock.');
+  credit.forEach(t => para(t, 8, 'F1', PDFC.soft, 10.5));
+  return start;
+}
+async function pdfPhoto(r) {
+  const src = photo(r.id) || dishSrc(r.id); if (!src) return null;
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = rej; i.src = src; setTimeout(() => rej(new Error('slow')), 8000); });
+    const W = 900, H = 360, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), k = Math.max(W / img.width, H / img.height), w = img.width * k, h = img.height * k;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    const bin = atob(c.toDataURL('image/jpeg', .72).split(',')[1]), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return { bytes: b, w: W, h: H };
+  } catch { return null; }
+}
+const u8 = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
+function serializePdf(doc, title) {
+  const parts = [], offs = []; let len = 0;
+  const push = b => { parts.push(b); len += b.length; }, obj = (n, body) => { offs[n] = len; push(u8(`${n} 0 obj\n`)); (Array.isArray(body) ? body : [body]).forEach(x => push(typeof x === 'string' ? u8(x) : x)); push(u8('\nendobj\n')); };
+  const nI = doc.imgs.length, firstPage = 6 + nI, nP = doc.pages.length;
+  push(u8('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${nP} /Kids [${doc.pages.map((_, j) => `${firstPage + j * 2 + 1} 0 R`).join(' ')}] >>`);
+  ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique'].forEach((f, i) => obj(3 + i, `<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
+  doc.imgs.forEach((im, i) => obj(6 + i, [`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`, im.bytes, '\nendstream']));
+  doc.pages.forEach((pg, j) => {
+    pg.ops.push(`0.5 g BT /F1 8 Tf ${PW / 2 - 40} 24 Td (TimplaPH - page ${j + 1} of ${nP}) Tj ET`);
+    const content = u8(pg.ops.join('\n')), cn = firstPage + j * 2, pn = cn + 1;
+    obj(cn, [`<< /Length ${content.length} >>\nstream\n`, content, '\nendstream']);
+    obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH_}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << ${pg.im.map(i => `/Im${i} ${6 + i} 0 R`).join(' ')} >> >> /Contents ${cn} 0 R >>`);
+  });
+  const infoN = firstPage + nP * 2; obj(infoN, `<< /Title (${bytesStr(waBytes(title)).replace(/[\\()]/g, m => '\\' + m)}) /Producer (TimplaPH) >>`);
+  const xr = len, total = infoN + 1; push(u8(`xref\n0 ${total}\n0000000000 65535 f \n`)); for (let n = 1; n < total; n++) push(u8(String(offs[n]).padStart(10, '0') + ' 00000 n \n'));
+  push(u8(`trailer\n<< /Size ${total} /Root 1 0 R /Info ${infoN} 0 R >>\nstartxref\n${xr}\n%%EOF\n`));
+  const out = new Uint8Array(len); let o = 0; parts.forEach(b => { out.set(b, o); o += b.length; }); return out;
+}
+async function buildPdf(list, title, withPhotos, progress) {
+  const doc = { pages: [], imgs: [] }, multi = list.length > 1, tocPages = multi ? (list.length <= 30 ? 1 : 1 + Math.ceil((list.length - 30) / 48)) : 0;
+  const front = [...Array(tocPages)].map(() => pdfPage(doc)), starts = [];
+  for (let i = 0; i < list.length; i++) {
+    progress && progress(i + 1, list.length); await new Promise(r => setTimeout(r, 0));
+    const ph = withPhotos ? await pdfPhoto(list[i]) : null; let img = null; if (ph) { doc.imgs.push(ph); img = { idx: doc.imgs.length - 1, w: ph.w, h: ph.h }; }
+    starts.push(recipeToPdf(doc, list[i], img));
+  }
+  if (multi) {
+    let pg = front[0]; pg.rect(0, PH_ - 250, PW, 250, PDFC.green); pg.rect(0, PH_ - 256, PW, 6, PDFC.mango);
+    pdfWrap(title, 34, CW, true).forEach((ln, i) => pg.text(PM, PH_ - 110 - i * 40, ln, 34, 'F2', PDFC.white));
+    pg.text(PM, PH_ - 215, waBytes(`${list.length} recipes  |  ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}`), 13, 'F1', PDFC.white);
+    pg.text(PM, PH_ - 232, waBytes('Made with TimplaPH, the Filipino cooking guide'), 10, 'F3', PDFC.white);
+    let y = PH_ - 290, pi = 0; pg.text(PM, y, waBytes('Contents'), 16, 'F2', PDFC.green); y -= 24;
+    list.forEach((r, i) => { if (y < PM + 30) { pi++; pg = front[pi]; y = PH_ - PM - 20; } const nm = waBytes(r.name.slice(0, 60)), no = waBytes(String(starts[i] + 1)); pg.text(PM, y, nm, 11, 'F1', PDFC.ink); pg.text(PW - PM - pdfW(no, 11, false), y, no, 11, 'F1', PDFC.green); y -= 16; });
+  }
+  return serializePdf(doc, title);
+}
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+async function deliverPdf(bytes, name, title) {
+  const file = name.replace(/[^\w.-]+/g, '-').replace(/-+/g, '-') + '.pdf';
+  if (FSys && ShareP) {
+    try { const w = await FSys.writeFile({ path: file, data: b64(bytes), directory: 'CACHE', recursive: true }); await ShareP.share({ title, text: title, url: w.uri, dialogTitle: 'Save or share your PDF' }); return 'shared'; }
+    catch (e) { if (/cancel/i.test(String(e && e.message))) return 'cancelled'; }
+  }
+  const blob = new Blob([bytes], { type: 'application/pdf' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); return 'downloaded';
+}
+let pdfBusy = false;
+async function exportPdf(list, title, photos, btn) {
+  if (pdfBusy) return; if (!list.length) { toast('Nothing to put in the PDF yet'); return; }
+  pdfBusy = true; const old = btn && btn.textContent;
+  try { const bytes = await buildPdf(list, title, photos, (i, n) => { if (btn) btn.textContent = `Building ${i} of ${n}…`; }); const r = await deliverPdf(bytes, title, title); if (r !== 'cancelled') toast(r === 'downloaded' ? 'PDF saved to your downloads' : 'PDF ready'); }
+  catch (e) { toast('Could not build the PDF'); }
+  finally { pdfBusy = false; if (btn) btn.textContent = old; }
+}
+const PDF_SRC = () => [['shown', 'Dishes shown on Recipes'], ['favs', '♥ Saved'], ...Object.keys(store.get('colls', {})).map(c => ['c:' + c, 'Collection: ' + c]), ['mine', 'My recipes'], ['plan', 'This week\'s meal plan'], ['all', 'All dishes']];
+function pdfList(src) {
+  const colls = store.get('colls', {});
+  if (src === 'favs') return R.filter(r => S.favs.has(r.id)); if (src === 'mine') return R.filter(r => r.mine); if (src === 'all') return R.slice();
+  if (src.startsWith('c:')) return (colls[src.slice(2)] || []).map(i => byId[i]).filter(Boolean);
+  if (src === 'plan') { const p = getPlan(), st = mondayOf(S.week || 0), ids = []; for (let i = 0; i < 7; i++) (p[dkey(addDays(st, i))] || []).forEach(m => !ids.includes(m.id) && ids.push(m.id)); return ids.map(i => byId[i]).filter(Boolean); }
+  return filtered();
+}
+function pdfView() {
+  const src = S.pdfsrc || 'favs', n = pdfList(src).length;
+  view.innerHTML = `<div class="page"><h1>PDF cookbook</h1><p class="sub">Make a nicely laid out PDF of your recipes with photos, photo credits and recipe sources, to save, share or print. Works offline.</p>
+  <label class="fx">What to include<select id="psrc" aria-label="Recipes to include">${PDF_SRC().map(([k, l]) => `<option value="${esc(k)}" ${k === src ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+  <label class="fx">Title<input id="ptitle" type="text" maxlength="60" value="${esc(S.ptitle || 'My TimplaPH Cookbook')}" aria-label="Cookbook title"></label>
+  <label class="fx"><span><input id="pphotos" type="checkbox" ${S.pphotos === false ? '' : 'checked'}> Include photos</span></label>
+  <p class="sub" id="pcount">${n} recipe${n === 1 ? '' : 's'}${n > 40 ? '. Big cookbooks take a minute to build; switch photos off for a smaller file.' : ''}</p>
+  <div class="row"><button class="btn" data-pdfgo ${n ? '' : 'disabled'}>Build PDF</button></div></div>`;
+}
+
 function favorites() {
   const colls = store.get('colls', {}), cur = S.fcoll && colls[S.fcoll] ? S.fcoll : '';
   const list = cur ? colls[cur].map(id => byId[id]).filter(Boolean) : R.filter(r => S.favs.has(r.id));
   view.innerHTML = `<div class="page" style="max-width:1240px"><h1>Saved recipes</h1>${syncNudge()}
    <div class="chips"><button class="chip ${cur ? '' : 'on'}" data-fcoll="">♥ All saved</button>${Object.keys(colls).map(n => `<button class="chip ${cur === n ? 'on' : ''}" data-fcoll="${esc(n)}">${esc(n)} ${colls[n].length}</button>`).join('')}</div>
    <form class="qadd" data-newcoll><input name="t" type="text" placeholder="New collection, e.g. Handaan or Pang-ulam sa weekdays" aria-label="New collection name" maxlength="40"><button class="plus" aria-label="Create collection">+</button></form>
+   <div class="row"><a class="btn alt" href="#pdf" data-pdfsrc="${cur ? 'c:' + esc(cur) : 'favs'}">📄 Export as PDF</a></div>
    ${cur ? `<div class="row"><button class="btn alt" data-delcoll="${esc(cur)}">Delete this collection</button></div>` : ''}
    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="empty"><h2>${cur ? 'Empty collection' : 'Wala pang naka-save'}</h2>${cur ? 'Open a recipe and tap Collect to add it here.' : 'Tap the heart on any dish to keep it here for later.'}<div class="row" style="justify-content:center"><a class="btn" href="#home">Browse recipes</a></div></div>`}</div>`;
 }
@@ -653,6 +803,9 @@ document.addEventListener('click', e => {
   const st = !e.target.closest('button,a') && e.target.closest('.steps [data-step]'); if (st) return toggleStep(st);
   const t = e.target.closest('button,a'); if (!t) return; const d = t.dataset;
   if (location.hash === '#account' && t.tagName === 'BUTTON') { e.preventDefault(); accountClick(d, t); return; }
+  if (d.pdfsrc) S.pdfsrc = d.pdfsrc;
+  if (d.pdf1) { exportPdf([byId[d.pdf1]], byId[d.pdf1].name, true, t); return; }
+  if (d.pdfgo != null) { const l = pdfList(S.pdfsrc || 'favs'); exportPdf(l, ($('#ptitle').value.trim() || 'My TimplaPH Cookbook'), $('#pphotos').checked, t); return; }
   if (d.spin != null) { spin(); return; }
   if (d.rfill != null) { const v = $('#rpaste').value; if (v.trim()) fillForm(parseRecipeText(v)); else toast('Paste some recipe text first'); return; }
   if (d.rdel) { const l = store.get('mine', []).filter(x => x.id !== d.rdel); store.set('mine', l); useMenu(MENU); toast('Recipe deleted'); location.hash = '#home'; return; }
@@ -720,12 +873,15 @@ document.addEventListener('change', e => {
   if (t.id === 'sort') { S.sort = t.value; renderGrid(); }
   if (t.id === 'ph' && t.files[0]) savePhoto(id, t.files[0]);
   if (t.id === 'wsrc') { S.wsrc = t.value; wheel(); }
+  if (t.id === 'psrc') { S.pdfsrc = t.value; pdfView(); }
+  if (t.id === 'pphotos') S.pphotos = t.checked;
   if (t.id === 'rfile' && t.files[0]) { const fr = new FileReader(), f = t.files[0]; fr.onload = () => { let txt = String(fr.result || '').slice(0, 200000); let o; try { if (/\.json$/i.test(f.name)) o = recipeFromJson(JSON.parse(txt)); else { if (/\.html?$/i.test(f.name)) txt = txt.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<\/?(br|p|li|h\d|div|tr)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'); o = parseRecipeText(txt); $('#rpaste').value = txt.slice(0, 20000); } } catch { toast('Could not read that file'); return; } fillForm(o); }; fr.onerror = () => toast('Could not read that file'); fr.readAsText(f); }
 });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') { S.q = t.value; renderGrid(); }
   if (t.id === 'sq') sheetResults();
+  if (t.id === 'ptitle') S.ptitle = t.value;
   if (t.id === 'vid') { const v = store.get('videos', {}), id = location.hash.slice(3), u = t.value.trim(); /^https?:\/\//i.test(u) ? v[id] = u : delete v[id]; store.set('videos', v); }
   if (t.id === 'fx') { store.set('fridgeX', t.value); fridgeResults(); }
   if (t.id === 'bud') { store.set('budget', Math.max(0, +t.value || 0)); document.querySelectorAll('[data-bud]').forEach(b => b.classList.toggle('on', +b.dataset.bud === +t.value)); budgetResults(); }
@@ -975,6 +1131,7 @@ function route() {
   else if (h === 'planner') planner();
   else if (h === 'links') linksView();
   else if (h === 'wheel') wheel();
+  else if (h === 'pdf') pdfView();
   else if (h === 'addrecipe') addRecipe();
   else if (h.startsWith('edit-')) addRecipe(h.slice(5));
   else if (h === 'pantry') pantryView();
