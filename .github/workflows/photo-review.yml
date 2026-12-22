@@ -1,0 +1,24 @@
+name: Photo review
+
+# One-off: collects licensed photo candidates and commits them back to the branch that ran it.
+on:
+  push:
+    branches: ["claude/project-thread-4q7ex2"]
+    paths: ["scripts/photo_review.py"]
+
+permissions:
+  contents: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
+      - run: python3 scripts/photo_review.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add candidates-review
+          git commit -qm "Photo candidates for review [skip ci]"
+          git push
